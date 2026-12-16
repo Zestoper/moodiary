@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
 import { getMe } from '../api/auth';
 import { getDiaries } from '../api/diary';
 import api from '../api/axios';
-import BottomNav from '../components/BottomNav';
-import { ArrowLeft, Moon, Pencil, Sun } from 'lucide-react';
+import { LogOut, Pencil, Sparkles } from 'lucide-react';
+import { tagsOf } from '../components/EmotionChips';
+import { EMOTIONS, EMOTION_COLORS, ON_EMOTION } from '../constants/emotions';
+import './ProfilePage.css';
 import { HOBBY_ICONS, avatarIcon, AVATAR_ICONS } from '../icons';
 
 const AVATARS = Object.keys(AVATAR_ICONS).slice(0, 12);
@@ -34,7 +35,6 @@ const CATEGORIES = [
 export default function ProfilePage() {
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const { addToast } = useToast();
 
   const [user, setUser] = useState(null);
@@ -167,12 +167,6 @@ export default function ProfilePage() {
     }
   };
 
-  const emotionColor = (score) => {
-    if (!score) return 'var(--primary)';
-    if (score >= 4) return '#82c9a0';
-    if (score <= 2) return '#e08080';
-    return '#e0c080';
-  };
 
   const handleAvatarSelect = (key) => {
     setAvatar(key);
@@ -184,13 +178,14 @@ export default function ProfilePage() {
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
   const grassGrid = (() => {
+    // 날짜별 그날 첫 일기의 첫 감정 (분석 전이면 빈 문자열)
     const writtenMap = {};
-    diaries.forEach((d) => {
-      const key = toLocalKey(new Date(d.created_at));
-      if (!writtenMap[key] || d.emotion_score > writtenMap[key]) {
-        writtenMap[key] = d.emotion_score || 0;
-      }
-    });
+    [...diaries]
+      .sort((x, y) => new Date(x.created_at) - new Date(y.created_at))
+      .forEach((d) => {
+        const key = toLocalKey(new Date(d.created_at));
+        if (!(key in writtenMap)) writtenMap[key] = tagsOf(d.emotion_tags)[0] || '';
+      });
 
     const weeks = 13;
     const cells = [];
@@ -204,348 +199,188 @@ export default function ProfilePage() {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + w * 7 + d);
         const key = toLocalKey(date);
-        week.push({ key, score: writtenMap[key] ?? null, isFuture: date > today });
+        week.push({ key, tag: writtenMap[key] ?? null, isFuture: date > today });
       }
       cells.push(week);
     }
     return cells;
   })();
 
-  const grassColor = (score, isFuture) => {
+  const grassColor = (tag, isFuture) => {
     if (isFuture) return 'transparent';
-    if (score === null) return 'var(--border)';
-    if (score >= 5) return '#6dc09a';
-    if (score >= 4) return '#8dcc9e';
-    if (score >= 3) return '#e0c080';
-    if (score >= 2) return '#e8a070';
-    if (score >= 1) return '#e08080';
-    return '#a8d8b0';
+    if (tag === null) return 'var(--border)';
+    return EMOTION_COLORS[tag] || 'var(--text-muted)';
   };
 
   if (!user) return null;
 
+  const Avatar = avatarIcon(avatar);
+  const chip = (key, cls, onClick, sel) => {
+    const H = HOBBY_ICONS[key];
+    const inner = <>{H && <H size={14} />} {key}</>;
+    return onClick
+      ? <button key={key} type="button" className={`pick-chip ${cls}${sel ? ' sel' : ''}`} onClick={() => onClick(key)}>{inner}</button>
+      : <span key={key} className={`pick-chip ${cls} sel`}>{inner}</span>;
+  };
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-
-      <nav className="nav-top">
-        <button onClick={() => navigate('/diary')} className="btn-ghost">
-         <ArrowLeft size="1em" /> 일기로
-        </button>
-        <div style={{ flex: 1 }}>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, color: 'var(--primary)' }}>프로필</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{today}</p>
+    <div className="page-body mobile-pad pf-page">
+      <section className="panel pf-top">
+        <div className="pf-avatar-wrap">
+          <button
+            type="button"
+            className="pf-avatar"
+            onClick={() => setShowAvatarPicker((v) => !v)}
+            aria-label="아바타 변경"
+            aria-expanded={showAvatarPicker}
+          >
+            <Avatar size={34} strokeWidth={1.75} />
+          </button>
+          {showAvatarPicker && (
+            <div className="pf-avatar-picker">
+              {AVATARS.map((e) => {
+                const A = avatarIcon(e);
+                return (
+                  <button key={e} type="button" onClick={() => handleAvatarSelect(e)} className={avatar === e ? 'on' : ''} aria-label={e}>
+                    <A size={22} strokeWidth={1.75} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-        <button onClick={toggleTheme} className="btn-icon">
-          {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
-        </button>
-      </nav>
 
-      <div className="page-body mobile-pad" style={{ maxWidth: 600, margin: '0 auto', padding: '32px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-        <div className="card">
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
-            <div style={{ position: 'relative' }}>
-              <div
-                onClick={() => setShowAvatarPicker((v) => !v)}
-                title="아바타 변경"
-                style={{
-                  width: 56, height: 56, borderRadius: '50%',
-                  background: 'var(--primary-light)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 26, cursor: 'pointer',
-                  border: showAvatarPicker ? '2px solid var(--primary)' : '2px solid transparent',
-                  transition: 'border 0.15s',
-                }}
-              >
-                {(() => { const A = avatarIcon(avatar); return <A size="1em" strokeWidth={1.75} />; })()}
-              </div>
-
-              {showAvatarPicker && (
-                <div style={{
-                  position: 'absolute', top: 64, left: 0, zIndex: 10,
-                  background: 'var(--surface)', border: '1px solid var(--border)',
-                  borderRadius: 14, padding: 10,
-                  display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6,
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                }}>
-                  {AVATARS.map((e) => (
-                    <button
-                      key={e}
-                      onClick={() => handleAvatarSelect(e)}
-                      style={{
-                        fontSize: 22, padding: '6px 8px', borderRadius: 8, border: 'none',
-                        background: avatar === e ? 'var(--primary-light)' : 'transparent',
-                        cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: 'var(--text)',
-                      }}
-                      aria-label={e}
-                    >
-                      {(() => { const A = avatarIcon(e); return <A size="1em" strokeWidth={1.75} />; })()}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <p style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
-                {user.username}
-              </p>
-              <p style={{ color: 'var(--text-muted)', fontSize: 13, wordBreak: 'break-all' }}>{user.email}</p>
-            </div>
-          </div>
-
+        <div className="pf-who">
           {editingName ? (
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="pf-name-edit">
               <input
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
                 placeholder="새 닉네임"
-                style={{ flex: 1 }}
                 autoFocus
               />
-              <button onClick={handleSaveName} disabled={saving} style={{ padding: '0 20px', background: 'var(--primary)', color: 'white', fontWeight: 600, fontSize: 14, borderRadius: 12, flexShrink: 0 }}>
-                {saving ? '저장 중...' : '저장'}
-              </button>
-              <button onClick={() => setEditingName(false)} className="btn-secondary" style={{ padding: '0 16px', flexShrink: 0 }}>
-                취소
-              </button>
+              <button onClick={handleSaveName} disabled={saving} className="btn-ink">{saving ? '저장 중...' : '저장'}</button>
+              <button onClick={() => { setEditingName(false); setNewUsername(user.username); }} className="btn-soft">취소</button>
             </div>
           ) : (
-            <button
-              onClick={() => setEditingName(true)}
-              style={{ padding: '8px 18px', background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)', fontSize: 13, borderRadius: 10 }}
-            >
-             <Pencil size="1em" /> 닉네임 변경
-            </button>
+            <h1>{user.username}</h1>
           )}
-
-          <p style={{ marginTop: 16, color: 'var(--text-muted)', fontSize: 12 }}>
-            가입일 · {new Date(user.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
+          <p className="pf-email">{user.email}</p>
+          <p className="pf-meta">
+            {today}
+            {user.created_at && ` · 가입일 ${new Date(user.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}`}
           </p>
+          {!editingName && (
+            <div className="pf-actions">
+              <button className="btn-soft" onClick={() => setShowAvatarPicker((v) => !v)}>아바타 변경</button>
+              <button className="btn-soft" onClick={() => setEditingName(true)}><Pencil size={14} /> 닉네임 변경</button>
+            </div>
+          )}
         </div>
 
-        <div className="card">
-          <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, marginBottom: 16, color: 'var(--text)' }}>
-            나의 기록
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+        <Link to="/payment" className="pf-credit"><Sparkles size={16} /> 크레딧 {user.credits ?? 0}</Link>
+      </section>
 
-            <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>총 일기</p>
-              <p style={{ fontSize: 28, fontWeight: 700, color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
-                {diaries.length}
-              </p>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>개</p>
-            </div>
-
-            <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>연속 작성</p>
-              <p style={{ fontSize: 28, fontWeight: 700, color: streak > 0 ? '#82c9a0' : 'var(--text-muted)', fontFamily: 'Nanum Myeongjo, serif' }}>
-                {streak}
-              </p>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                일째
-              </p>
-            </div>
-
-            {avgScore && (
-              <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>평균 감정</p>
-                <p style={{ fontSize: 28, fontWeight: 700, color: emotionColor(Math.round(Number(avgScore))), fontFamily: 'Nanum Myeongjo, serif' }}>
-                  {avgScore}
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>점</p>
-              </div>
-            )}
-
-            {topTag && (
-              <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>대표 감정</p>
-                <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
-                  {topTag}
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tagCount[topTag]}회</p>
-              </div>
-            )}
-
-          </div>
+      <section className="pf-stats">
+        <div className="panel"><span>총 일기</span><b>{diaries.length}개</b></div>
+        <div className="panel"><span>연속 작성</span><b>{streak}일</b></div>
+        <div className="panel"><span>평균 감정</span><b>{avgScore ? `${avgScore}점` : '-'}</b></div>
+        <div className="panel">
+          <span>대표 감정</span>
+          {topTag
+            ? <b><em style={{ background: EMOTION_COLORS[topTag] || 'var(--primary-light)', color: ON_EMOTION }}>{topTag}</em></b>
+            : <b>-</b>}
         </div>
+      </section>
 
-        {diaries.length > 0 && (
-          <div className="card">
-            <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, marginBottom: 4, color: 'var(--text)' }}>
-              나의 감정 잔디
-            </h3>
-            <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 14 }}>최근 13주 일기 작성 기록</p>
-
-            <div style={{ display: 'flex', gap: 3, marginBottom: 4, paddingLeft: 4 }}>
-              {['일', '월', '화', '수', '목', '금', '토'].map((d) => (
-                <div key={d} style={{ width: 14, fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', flex: '0 0 14px' }}>{d}</div>
-              ))}
+      {diaries.length > 0 && (
+        <section className="panel">
+          <h2 className="panel-title">최근 13주 일기 작성 기록</h2>
+          <p className="panel-sub">칸 색은 그날 첫 감정 · 회색은 안 쓴 날</p>
+          <div className="pf-grass-wrap">
+            <div className="pf-grass-days">
+              {['일', '월', '화', '수', '목', '금', '토'].map((d) => <span key={d}>{d}</span>)}
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <div className="pf-grass">
               {grassGrid.map((week, wi) => (
-                <div key={wi} style={{ display: 'flex', gap: 3 }}>
-                  {week.map(({ key, score, isFuture }) => (
-                    <div
+                <div key={wi} className="pf-grass-week">
+                  {week.map(({ key, tag, isFuture }) => (
+                    <i
                       key={key}
-                      title={score !== null ? `${key} · ${score || '?'}점` : key}
-                      style={{
-                        width: 14, height: 14, borderRadius: 3, flex: '0 0 14px',
-                        background: grassColor(score, isFuture),
-                        border: isFuture ? 'none' : '1px solid rgba(0,0,0,0.06)',
-                      }}
+                      title={tag !== null ? `${key} · ${tag || '분석 전'}` : key}
+                      style={{ background: grassColor(tag, isFuture) }}
+                      className={isFuture ? 'future' : ''}
                     />
                   ))}
                 </div>
               ))}
             </div>
-
-            <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>감정:</span>
-              {[
-                { color: '#e08080', label: '1점' }, { color: '#e8a070', label: '2점' },
-                { color: '#e0c080', label: '3점' }, { color: '#8dcc9e', label: '4점' },
-                { color: '#6dc09a', label: '5점' },
-              ].map(({ color, label }) => (
-                <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
-                  <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{label}</span>
-                </div>
-              ))}
-            </div>
           </div>
-        )}
-
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: editingPrefs ? 16 : 0 }}>
-            <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, color: 'var(--text)' }}>관심사</h3>
-            {!editingPrefs && (
-              <button onClick={() => setEditingPrefs(true)} className="btn-secondary" style={{ padding: '6px 14px', fontSize: 13, borderRadius: 10 }}>
-               <Pencil size="1em" /> 수정
-              </button>
-            )}
+          <div className="pf-legend">
+            {EMOTIONS.map((e) => <span key={e}><i style={{ background: EMOTION_COLORS[e] }} />{e}</span>)}
           </div>
+        </section>
+      )}
 
-          {!editingPrefs ? (
-            <div>
-              {likes.size > 0 && (
-                <div style={{ marginTop: 12 }}>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>좋아하는 것</p>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {Array.from(likes).map((key) => {
-                      const cat = CATEGORIES.find((c) => c.key === key);
-                      return (
-                        <span key={key} style={{ padding: '5px 12px', background: 'var(--primary-light)', color: 'var(--primary-dark)', borderRadius: 20, fontSize: 13 }}>
-                          {(() => { const H = HOBBY_ICONS[cat?.key]; return H ? <H size="1em" /> : null; })()} {key}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              {dislikes.size > 0 && (
-                <div style={{ marginTop: 12 }}>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>싫어하는 것</p>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {Array.from(dislikes).map((key) => {
-                      const cat = CATEGORIES.find((c) => c.key === key);
-                      return (
-                        <span key={key} style={{ padding: '5px 12px', background: '#fde8e8', color: '#e07070', borderRadius: 20, fontSize: 13 }}>
-                          {(() => { const H = HOBBY_ICONS[cat?.key]; return H ? <H size="1em" /> : null; })()} {key}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              {musicGenres.size > 0 && (
-                <div style={{ marginTop: 12 }}>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>음악 장르</p>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {Array.from(musicGenres).map((g) => (
-                      <span key={g} style={{ padding: '5px 12px', background: '#e8eef8', color: '#5070a0', borderRadius: 20, fontSize: 13 }}>
-                        {g}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {likes.size === 0 && dislikes.size === 0 && musicGenres.size === 0 && (
-                <p style={{ marginTop: 12, color: 'var(--text-muted)', fontSize: 13 }}>아직 관심사를 설정하지 않았어요.</p>
-              )}
-            </div>
-          ) : (
-            <div>
-              <div style={{ marginBottom: 20 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 10 }}>좋아하는 것</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {CATEGORIES.map(({ key }) => {
-                    const sel = likes.has(key);
-                    return (
-                      <button key={key} onClick={() => toggleLike(key)} style={{ padding: '7px 13px', borderRadius: 20, fontSize: 12, background: sel ? 'var(--primary)' : 'var(--bg)', color: sel ? 'white' : 'var(--text)', border: sel ? '1px solid var(--primary)' : '1px solid var(--border)', cursor: 'pointer', transition: 'all 0.15s' }}>
-                        {(() => { const H = HOBBY_ICONS[key]; return H ? <H size="1em" /> : null; })()} {key}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div style={{ marginBottom: 20 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 10 }}>
-                  싫어하는 것 <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: 11 }}>(선택 사항)</span>
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {CATEGORIES.map(({ key }) => {
-                    const sel = dislikes.has(key);
-                    return (
-                      <button key={key} onClick={() => toggleDislike(key)} style={{ padding: '7px 13px', borderRadius: 20, fontSize: 12, background: sel ? '#fde8e8' : 'var(--bg)', color: sel ? '#e07070' : 'var(--text)', border: sel ? '1px solid #e08080' : '1px solid var(--border)', cursor: 'pointer', transition: 'all 0.15s' }}>
-                        {(() => { const H = HOBBY_ICONS[key]; return H ? <H size="1em" /> : null; })()} {key}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div style={{ marginBottom: 20 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 10 }}>
-                  음악 장르 <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: 11 }}>(선택 사항)</span>
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {MUSIC_GENRES.map((g) => {
-                    const sel = musicGenres.has(g);
-                    return (
-                      <button key={g} onClick={() => toggleGenre(g)} style={{ padding: '7px 13px', borderRadius: 20, fontSize: 12, background: sel ? '#7090c0' : 'var(--bg)', color: sel ? 'white' : 'var(--text)', border: sel ? '1px solid #7090c0' : '1px solid var(--border)', cursor: 'pointer', transition: 'all 0.15s' }}>
-                        {g}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={handleSavePrefs} disabled={savingPrefs} style={{ flex: 1, padding: '12px 0', background: 'var(--primary)', color: 'white', fontWeight: 600, borderRadius: 12 }}>
-                  {savingPrefs ? '저장 중...' : '저장하기'}
-                </button>
-                <button onClick={handleCancelPrefs} className="btn-secondary">
-                  취소
-                </button>
-              </div>
-            </div>
+      <section className="panel">
+        <div className="pf-prefs-head">
+          <div>
+            <h2 className="panel-title">관심사</h2>
+            <p className="panel-sub">노래 추천과 맞춤 솔루션에 써요</p>
+          </div>
+          {!editingPrefs && (
+            <button onClick={() => setEditingPrefs(true)} className="btn-soft"><Pencil size={14} /> 수정</button>
           )}
         </div>
 
-        <button
-          onClick={logout}
-          className="btn-danger-soft"
-          style={{ width: '100%', fontSize: 15, borderRadius: 14, padding: '14px 0' }}
-        >
-          로그아웃
-        </button>
+        {!editingPrefs ? (
+          <>
+            {likes.size > 0 && (
+              <div className="pf-group">
+                <h3>좋아하는 것</h3>
+                <div className="pf-chips">{Array.from(likes).map((k) => chip(k, 'like'))}</div>
+              </div>
+            )}
+            {dislikes.size > 0 && (
+              <div className="pf-group">
+                <h3>싫어하는 것</h3>
+                <div className="pf-chips">{Array.from(dislikes).map((k) => chip(k, 'dislike'))}</div>
+              </div>
+            )}
+            {musicGenres.size > 0 && (
+              <div className="pf-group">
+                <h3>음악 장르</h3>
+                <div className="pf-chips">{Array.from(musicGenres).map((g) => chip(g, 'genre'))}</div>
+              </div>
+            )}
+            {likes.size === 0 && dislikes.size === 0 && musicGenres.size === 0 && (
+              <p className="pf-none">아직 관심사를 설정하지 않았어요</p>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="pf-group">
+              <h3>좋아하는 것</h3>
+              <div className="pf-chips">{CATEGORIES.map(({ key }) => chip(key, 'like', toggleLike, likes.has(key)))}</div>
+            </div>
+            <div className="pf-group">
+              <h3>싫어하는 것 <small>(선택 사항)</small></h3>
+              <div className="pf-chips">{CATEGORIES.map(({ key }) => chip(key, 'dislike', toggleDislike, dislikes.has(key)))}</div>
+            </div>
+            <div className="pf-group">
+              <h3>음악 장르 <small>(선택 사항)</small></h3>
+              <div className="pf-chips">{MUSIC_GENRES.map((g) => chip(g, 'genre', toggleGenre, musicGenres.has(g)))}</div>
+            </div>
+            <div className="pf-save">
+              <button onClick={handleCancelPrefs} className="btn-soft">취소</button>
+              <button onClick={handleSavePrefs} disabled={savingPrefs} className="btn-ink">{savingPrefs ? '저장 중...' : '저장하기'}</button>
+            </div>
+          </>
+        )}
+      </section>
 
-      </div>
-      <BottomNav />
+      <button onClick={logout} className="btn-danger-soft pf-logout"><LogOut size={16} /> 로그아웃</button>
     </div>
   );
 }

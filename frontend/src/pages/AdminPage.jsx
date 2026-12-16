@@ -2,20 +2,15 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAdminStats, getAdminUsers, getAdminAiUsage, getAdminPayments, grantCredits } from '../api/admin';
 import { useToast } from '../context/ToastContext';
-import BottomNav from '../components/BottomNav';
+import './AdminPage.css';
 
 const TABS = ['대시보드', '유저 목록', 'AI 사용량', '결제 내역'];
 
 function StatCard({ label, value, unit = '' }) {
   return (
-    <div style={{
-      background: 'var(--surface)', border: '1px solid var(--border)',
-      borderRadius: 'var(--radius)', padding: '20px 24px', flex: '1 1 160px',
-    }}>
-      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--primary)' }}>
-        {value?.toLocaleString() ?? '-'}<span style={{ fontSize: 14, fontWeight: 400 }}>{unit}</span>
-      </div>
+    <div className="panel ad-stat">
+      <span>{label}</span>
+      <b>{value?.toLocaleString() ?? '-'}<small>{unit}</small></b>
     </div>
   );
 }
@@ -23,14 +18,9 @@ function StatCard({ label, value, unit = '' }) {
 function UsageBar({ label, value, max }) {
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-        <span style={{ color: 'var(--text)' }}>{label}</span>
-        <span style={{ color: 'var(--text-muted)' }}>{value}회</span>
-      </div>
-      <div style={{ height: 8, background: 'var(--bg)', borderRadius: 4 }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: 'var(--primary)', borderRadius: 4, transition: 'width 0.4s' }} />
-      </div>
+    <div className="ad-usage">
+      <div><span>{label}</span><span>{value}회</span></div>
+      <div className="ad-meter"><i style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }
@@ -100,44 +90,18 @@ export default function AdminPage() {
     : 1;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div className="page-body mobile-pad ad-page">
+      <h1 className="ad-title">관리자</h1>
+      <div className="ad-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
+        ))}
+      </div>
 
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 100,
-        background: 'var(--surface)', borderBottom: '1px solid var(--border)',
-        padding: '0 24px', display: 'flex', alignItems: 'center', height: 56,
-      }}>
-        <button onClick={() => navigate('/diary')}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif', fontWeight: 700, fontSize: 17, marginRight: 20 }}>
-          Moodiary
-        </button>
-        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>관리자 페이지</span>
-      </nav>
-
-      <div className="page-body" style={{ maxWidth: 900, margin: '0 auto', padding: '28px 16px' }}>
-
-        <div style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: '1px solid var(--border)', overflowX: 'auto' }}>
-          {TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                padding: '10px 12px', fontSize: 13, fontWeight: tab === t ? 600 : 400,
-                color: tab === t ? 'var(--primary)' : 'var(--text-muted)',
-                borderBottom: tab === t ? '2px solid var(--primary)' : '2px solid transparent',
-                marginBottom: -1, whiteSpace: 'nowrap', flexShrink: 0,
-              }}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        {loading && <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 40 }}>불러오는 중...</p>}
+        {loading && <p className="ad-muted ad-loading">불러오는 중...</p>}
 
         {!loading && tab === '대시보드' && stats && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+          <div className="ad-stats">
             <StatCard label="총 가입자" value={stats.total_users} unit="명" />
             <StatCard label="오늘 신규 가입" value={stats.new_today} unit="명" />
             <StatCard label="총 일기 수" value={stats.total_diaries} unit="개" />
@@ -148,8 +112,8 @@ export default function AdminPage() {
 
         {!loading && tab === '유저 목록' && (
           <div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>총 {users.length}명</p>
-            <div style={{ overflowX: 'auto', width: '100%' }}>
+            <p className="ad-muted">총 {users.length}명</p>
+            <div className="panel ad-table-wrap">
               <table style={{ width: '100%', minWidth: 700, borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
@@ -167,7 +131,7 @@ export default function AdminPage() {
                       <td style={{ padding: '10px 12px', textAlign: 'center' }}>{u.diary_count}</td>
                       <td style={{ padding: '10px 12px', textAlign: 'center', color: 'var(--primary)', fontWeight: 600 }}>{u.credits}</td>
                       <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                        {u.is_admin ? <span style={{ color: '#e07070', fontWeight: 600 }}>관리자</span> : '-'}
+                        {u.is_admin ? <span className="ad-admin">관리자</span> : '-'}
                       </td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>
                         {u.created_at ? new Date(u.created_at).toLocaleDateString('ko-KR') : '-'}
@@ -180,20 +144,9 @@ export default function AdminPage() {
                             placeholder="개수"
                             value={grantInputs[u.id] || ''}
                             onChange={(e) => setGrantInputs((prev) => ({ ...prev, [u.id]: e.target.value }))}
-                            style={{
-                              width: 56, padding: '4px 8px', fontSize: 13,
-                              border: '1px solid var(--border)', borderRadius: 6,
-                              background: 'var(--bg)', color: 'var(--text)',
-                            }}
+                            className="ad-grant-input"
                           />
-                          <button
-                            onClick={() => handleGrantCredits(u.id)}
-                            style={{
-                              padding: '4px 10px', fontSize: 12, fontWeight: 600,
-                              background: 'var(--primary)', color: 'white',
-                              border: 'none', borderRadius: 6, cursor: 'pointer',
-                            }}
-                          >
+                          <button onClick={() => handleGrantCredits(u.id)} className="btn-ink ad-grant">
                             지급
                           </button>
                         </div>
@@ -207,19 +160,16 @@ export default function AdminPage() {
         )}
 
         {!loading && tab === 'AI 사용량' && aiUsage && (
-          <div style={{ maxWidth: 480 }}>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
+          <div className="panel ad-usage-panel">
+            <p className="ad-muted">
               {aiUsage.year}년 {aiUsage.month}월 기준
             </p>
             <UsageBar label="맞춤 솔루션" value={aiUsage.usage.solution} max={maxUsage} />
             <UsageBar label="연애 상담" value={aiUsage.usage.consult} max={maxUsage} />
             <UsageBar label="월간 리포트" value={aiUsage.usage.monthly_report} max={maxUsage} />
-            <div style={{
-              marginTop: 24, padding: '14px 18px', background: 'var(--surface)',
-              borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: 13,
-            }}>
-              <span style={{ color: 'var(--text-muted)' }}>이번 달 총 AI 사용: </span>
-              <span style={{ fontWeight: 600, color: 'var(--primary)' }}>
+            <div className="ad-usage-total">
+              <span>이번 달 총 AI 사용</span>
+              <span>
                 {aiUsage.usage.solution + aiUsage.usage.consult + aiUsage.usage.monthly_report}회
               </span>
             </div>
@@ -228,11 +178,11 @@ export default function AdminPage() {
 
         {!loading && tab === '결제 내역' && (
           <div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>최근 {payments.length}건</p>
+            <p className="ad-muted">최근 {payments.length}건</p>
             {payments.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)' }}>결제 내역이 없어요.</p>
+              <p className="ad-muted">결제 내역이 없어요</p>
             ) : (
-              <div style={{ overflowX: 'auto', width: '100%' }}>
+              <div className="panel ad-table-wrap">
                 <table style={{ width: '100%', minWidth: 580, borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
@@ -250,11 +200,7 @@ export default function AdminPage() {
                         <td style={{ padding: '10px 12px' }}>{p.amount?.toLocaleString()}원</td>
                         <td style={{ padding: '10px 12px', textAlign: 'center', color: 'var(--primary)', fontWeight: 600 }}>+{p.credits}</td>
                         <td style={{ padding: '10px 12px' }}>
-                          <span style={{
-                            padding: '2px 8px', borderRadius: 10, fontSize: 11,
-                            background: p.status === 'paid' ? '#e8f5e9' : '#fff3e0',
-                            color: p.status === 'paid' ? '#2e7d32' : '#e65100',
-                          }}>
+                          <span className={`ad-status ${p.status === 'paid' ? 'paid' : 'test'}`}>
                             {p.status === 'paid' ? '결제완료' : '테스트'}
                           </span>
                         </td>
@@ -269,8 +215,6 @@ export default function AdminPage() {
             )}
           </div>
         )}
-      </div>
-      <BottomNav />
     </div>
   );
 }

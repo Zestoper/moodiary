@@ -5,10 +5,12 @@ import { getDiaries, createDiary, updateDiary, deleteDiary, getSolution } from '
 import { PERSONA_CONFIRM } from '../constants/persona';
 import { getMe } from '../api/auth';
 import { getMusicRecommendation } from '../api/music';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
-import BottomNav from '../components/BottomNav';
-import { ArrowLeft, FileText, Leaf, MessageSquare, Mic, Moon, Music, NotebookPen, Pencil, Search, Sun } from 'lucide-react';
+import { ArrowLeft, FileText, Heart, Lightbulb, MessageCircle, Mic, Music, NotebookPen, Pencil, Search, Sparkles, Trash2 } from 'lucide-react';
+import EmotionChips, { emotionBackground, tagsOf } from '../components/EmotionChips';
+import { EMOTION_COLORS } from '../constants/emotions';
+import './DiaryPage.css';
+import PageHeader from '../components/PageHeader';
 import { PERSONA_ICONS, weatherIcon } from '../icons';
 
 const WMO = {
@@ -32,18 +34,11 @@ const AI_PERSONAS = [
   { key: 'realist',    name: '현실러', desc: '팩트로 직격' },
 ];
 
-const NAV_STYLE = {
-  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-  padding: '12px 16px', background: 'var(--surface)',
-  borderBottom: '1px solid var(--border)', marginBottom: 0,
-  position: 'sticky', top: 0, zIndex: 100,
-};
 
 export default function DiaryPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user, refreshUser } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
+  const { refreshUser } = useAuth();
   const { addToast } = useToast();
 
   const [diaries, setDiaries] = useState([]);
@@ -314,9 +309,8 @@ export default function DiaryPage() {
 <html><head>
   <meta charset="utf-8">
   <title>${escapeHtml(diary.title)}</title>
-  <link href="https:
   <style>
-    body { font-family: 'Nanum Myeongjo', serif; max-width: 580px; margin: 60px auto; color: #2d2016; line-height: 1.9; }
+    body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; max-width: 580px; margin: 60px auto; color: #2d2016; line-height: 1.9; }
     h1 { font-size: 26px; border-bottom: 1px solid #e0d0c0; padding-bottom: 12px; margin-bottom: 6px; }
     .meta { color: #999; font-size: 13px; margin-bottom: 28px; }
     .content { font-size: 16px; white-space: pre-wrap; }
@@ -343,395 +337,301 @@ export default function DiaryPage() {
     setTimeout(() => URL.revokeObjectURL(blobUrl), 5000); // 5초 후 메모리 해제
   };
 
-  const emotionColor = (score) => {
-    if (!score) return '#ccc';
-    if (score >= 4) return '#82c9a0';
-    if (score <= 2) return '#e08080';
-    return '#e0c080';
+  // 최근 7일 감정 비율 (내 일기로 계산)
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const weekCounts = {};
+  diaries
+    .filter((d) => new Date(d.created_at).getTime() >= weekAgo)
+    .forEach((d) => tagsOf(d.emotion_tags).forEach((t) => { weekCounts[t] = (weekCounts[t] || 0) + 1; }));
+  const weekList = Object.entries(weekCounts).sort((a, b) => b[1] - a[1]);
+
+  const formatDate = (iso, withWeekday = false) =>
+    new Date(iso).toLocaleDateString('ko-KR', withWeekday
+      ? { month: 'long', day: 'numeric', weekday: 'long' }
+      : { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const confirmText = PERSONA_CONFIRM[persona] || PERSONA_CONFIRM.friend;
+
+  const openForm = () => {
+    fetchWeather();
+    setShowForm(true);
   };
 
+  // 다른 화면의 "오늘 일기 쓰기" 버튼으로 들어오면 쓰기 칸을 바로 연다
+  useEffect(() => {
+    if (location.state?.write) openForm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state?.write]);
+
+  const closeForm = () => {
+    stopListening();
+    setWeatherInfo(null);
+    setTitle('');
+    setContent('');
+    localStorage.removeItem('diary_draft');
+    setShowForm(false);
+  };
+
+  // 말로 쓰기 버튼 (쓰기 · 수정 공통)
+  const voiceButton = (setter) => (
+    <button
+      type="button"
+      className={`diary-voice${isListening ? ' on' : ''}`}
+      onClick={() => handleVoiceToggle(setter)}
+      aria-pressed={isListening}
+    >
+      <Mic size={16} /> {isListening ? '듣는 중... 누르면 멈춰요' : '말로 쓰기'}
+    </button>
+  );
+
+  // 오른쪽: AI 친구 말투 고르기 (채팅에서 쓰는 페르소나)
+  const personaPanel = (
+    <section className="panel">
+      <h2 className="panel-title"><MessageCircle size={16} /> AI 친구 말투</h2>
+      <div className="persona-grid">
+        {AI_PERSONAS.map((p) => {
+          const P = PERSONA_ICONS[p.key];
+          const on = persona === p.key;
+          return (
+            <button
+              key={p.key}
+              type="button"
+              className={`persona-btn${on ? ' on' : ''}`}
+              aria-pressed={on}
+              onClick={() => { setPersona(p.key); localStorage.setItem('ai_persona', p.key); }}
+            >
+              <P size={18} strokeWidth={1.8} />
+              <b>{p.name}</b>
+              <span>{p.desc}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-      {/* ── 네비게이션 ── */}
-      <nav style={NAV_STYLE}>
-        <div>
-          <h1
-            onClick={() => { setSelected(null); setShowForm(false); stopListening(); setWeatherInfo(null); }}
-            style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, color: 'var(--primary)', cursor: 'pointer' }}
-          >
-           <Leaf size="1em" /> Moodiary
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>
-            {username ? `안녕, ${username}님` : '안녕하세요'} · {today}
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {/* 데스크탑 전용 메뉴 */}
-          <div className="desktop-only" style={{ gap: 6, alignItems: 'center' }}>
-            <button onClick={() => navigate('/calendar')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>캘린더</button>
-            <button onClick={() => navigate('/recap')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>감정 결산</button>
-            <button onClick={() => navigate('/chat')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>AI 채팅</button>
-            <button onClick={() => navigate('/consult')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>연애 상담</button>
-            <button onClick={() => navigate('/profile')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>프로필</button>
-            <button onClick={() => navigate('/payment')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>
-              크레딧 {user?.credits ?? 0}개
-            </button>
-            {user?.is_admin && (
-              <button onClick={() => navigate('/admin')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>관리자</button>
-            )}
-          </div>
-          {/* 모바일에서도 표시 */}
-          <button onClick={toggleTheme} style={{ padding: '7px 10px', background: 'transparent', color: 'var(--text-muted)', fontSize: 16, border: '1px solid var(--border)', borderRadius: 10 }}>
-            {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
+    <div className="page-body mobile-pad diary-page">
+      {selected ? (
+        /* ───────── 일기 상세 / 수정 ───────── */
+        <>
+          <button className="diary-back" onClick={() => { setSelected(null); setIsEditing(false); }}>
+            <ArrowLeft size={16} /> 일기 목록
           </button>
-          <button onClick={logout} style={{ padding: '7px 14px', background: 'transparent', color: 'var(--text-muted)', fontSize: 13 }}>로그아웃</button>
-        </div>
-      </nav>
 
-      <div className="page-body mobile-pad" style={{ maxWidth: 720, margin: '0 auto', padding: '32px 24px' }}>
-        {selected ? (
-          /* ── 일기 상세 보기 / 수정 ── */
-          <div>
-            <button onClick={() => { setSelected(null); setIsEditing(false); }} style={{ background: 'transparent', color: 'var(--text-muted)', fontSize: 14, padding: '4px 0', marginBottom: 20 }}>
-             <ArrowLeft size="1em" /> 목록으로
-            </button>
-
-            {isEditing ? (
-              /* ── 수정 폼 ── */
-              <form onSubmit={handleEditSave} className="card" style={{ cursor: 'default' }}>
-                <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', marginBottom: 16 }}>일기 수정</h3>
-                <input
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  placeholder="제목"
-                  style={{ marginBottom: 12 }}
-                />
-                <div style={{ position: 'relative', marginBottom: 16 }}>
-                  <textarea
-                    value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
-                    rows={8}
-                    style={{ paddingBottom: 40, marginBottom: 0 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleVoiceToggle(setEditContent)}
-                    title={isListening ? '음성 입력 중지' : '음성으로 입력'}
-                    style={{
-                      position: 'absolute', bottom: 10, right: 10,
-                      padding: '5px 11px', fontSize: 16, borderRadius: 10,
-                      background: isListening ? '#e08080' : 'var(--primary-light)',
-                      color: isListening ? 'white' : 'var(--primary-dark)',
-                      border: 'none', cursor: 'pointer',
-                      animation: isListening ? 'blink 1s step-end infinite' : 'none',
-                    }}
-                  >
-                   <Mic size="1em" />
-                  </button>
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="submit" disabled={loading} style={{ flex: 1, padding: '13px 0', background: 'var(--primary)', color: 'white', fontWeight: 600 }}>
-                    {loading ? '저장 중...' : '저장하기'}
-                  </button>
-                  <button type="button" onClick={() => setIsEditing(false)} style={{ padding: '13px 20px', background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-                    취소
-                  </button>
-                </div>
-              </form>
-            ) : (
-              /* ── 상세 보기 ── */
-              <>
-                <div className="card" style={{ cursor: 'default' }}>
-                  <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, marginBottom: 8 }}>{selected.title}</h2>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
-                    {new Date(selected.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
-                  </p>
-                  <p style={{ lineHeight: 1.9, whiteSpace: 'pre-wrap', marginBottom: 24 }}>{selected.content}</p>
-                  {selected.emotion_tags && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', background: 'var(--bg)', borderRadius: 12 }}>
-                      <span style={{ color: 'var(--primary)', fontWeight: 600, flex: 1, minWidth: 0 }}>{selected.emotion_tags}</span>
-                      <span style={{ marginLeft: 'auto', background: emotionColor(selected.emotion_score), color: 'white', padding: '2px 10px', borderRadius: 20, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}>
-                        {selected.emotion_score}점
-                      </span>
-                    </div>
-                  )}
-                </div>
-                {/* ── 맞춤 솔루션 ── */}
-                {!selected.emotion_score && (
-                  <div style={{ marginTop: 16, padding: '12px 16px', background: 'var(--bg)', borderRadius: 12, border: '1px solid var(--border)' }}>
-                    <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>AI가 감정을 분석하지 못했어요. 일기를 수정하면 다시 분석됩니다.</p>
+          <div className="diary-cols">
+            <div className="diary-main">
+              {isEditing ? (
+                <form onSubmit={handleEditSave} className="diary-write">
+                  <input className="diary-title-input" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder="제목" aria-label="제목" />
+                  <textarea className="diary-body-input" value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={10} aria-label="일기 내용" />
+                  <div className="diary-write-bar">
+                    {voiceButton(setEditContent)}
+                    <span className="diary-count">{editContent.length}자</span>
+                    <button type="button" className="btn-soft" onClick={() => setIsEditing(false)}>취소</button>
+                    <button type="submit" className="btn-ink" disabled={loading}>{loading ? '저장 중...' : '저장하기'}</button>
                   </div>
-                )}
-                {selected.emotion_score <= 2 && (
-                  <div style={{ marginTop: 16, padding: '16px 20px', background: 'var(--bg)', borderRadius: 14, border: '1px solid var(--border)' }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', marginBottom: 10 }}>감정이 많이 힘드셨군요</p>
-                    {selected.solution ? (
-                      <p style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{selected.solution}</p>
-                    ) : (
-                      <button
-                        onClick={handleGetSolution}
-                        disabled={solutionLoading}
-                        style={{ padding: '10px 20px', background: 'var(--primary)', color: 'white', fontWeight: 600, fontSize: 13, borderRadius: 10 }}
-                      >
-                        {solutionLoading ? '생성 중...' : '맞춤 솔루션 받기'}
-                      </button>
+                  <p className="diary-hint">저장하면 AI가 감정을 다시 분석해요</p>
+                </form>
+              ) : (
+                <article className="diary-detail">
+                  <header className="diary-detail-head" style={{ background: emotionBackground(selected.emotion_tags) }}>
+                    <span>{formatDate(selected.created_at)}{selected.emotion_score ? ` · ${selected.emotion_score}점` : ''}</span>
+                    <h1>{selected.title}</h1>
+                    {tagsOf(selected.emotion_tags).length > 0 && (
+                      <b className="diary-detail-emotions">{tagsOf(selected.emotion_tags).join(' · ')}</b>
                     )}
+                  </header>
+                  <div className="diary-detail-body">
+                    <p className="diary-content">{selected.content}</p>
+                    {!selected.emotion_score && (
+                      <p className="diary-note">AI가 감정을 분석하지 못했어요. 일기를 수정하면 다시 분석해요.</p>
+                    )}
+                    <div className="diary-actions">
+                      <button className="btn-ink" onClick={() => navigate(`/chat?diary_id=${selected.id}`)}>
+                        <MessageCircle size={16} /> 이 일기로 AI 친구와 대화
+                      </button>
+                      <button className="btn-soft" onClick={handleEditStart}><Pencil size={15} /> 수정</button>
+                      <button className="btn-soft" onClick={() => handleExportPDF(selected)} aria-label="PDF로 저장"><FileText size={15} /> PDF</button>
+                      {confirmDeleteId === selected.id ? (
+                        <span className="diary-confirm">
+                          <span>{confirmText.deleteMsg}</span>
+                          <button className="diary-danger" onClick={() => handleDelete(selected.id)}>{confirmText.confirmBtn}</button>
+                          <button className="btn-soft" onClick={() => setConfirmDeleteId(null)}>{confirmText.cancelBtn}</button>
+                        </span>
+                      ) : (
+                        <button className="btn-soft diary-delete" onClick={() => setConfirmDeleteId(selected.id)}><Trash2 size={15} /> 삭제</button>
+                      )}
+                    </div>
                   </div>
-                )}
+                </article>
+              )}
+            </div>
 
-                {/* ── 음악 추천 ── */}
-                {musicLoading && (
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '16px 0 0' }}><Music size="1em" /> 감정에 맞는 플레이리스트 찾는 중...</p>
-                )}
-                {music?.playlists?.length > 0 && (
-                  <div style={{ marginTop: 16 }}>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}><Music size="1em" /> 이 감정에 어울리는 플레이리스트</p>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <aside className="diary-side">
+              {selected.emotion_score && selected.emotion_score <= 2 && (
+                <section className="panel">
+                  <h2 className="panel-title"><Lightbulb size={16} /> 맞춤 솔루션</h2>
+                  {selected.solution ? (
+                    <p className="diary-solution">{selected.solution}</p>
+                  ) : (
+                    <>
+                      <p className="panel-sub">힘든 하루였네요. 좋아하는 것들로 해 볼 만한 일 3가지를 골라 드려요.</p>
+                      <button className="btn-ink diary-full" onClick={handleGetSolution} disabled={solutionLoading}>
+                        {solutionLoading ? '만드는 중...' : '맞춤 솔루션 받기'}
+                      </button>
+                    </>
+                  )}
+                </section>
+              )}
+
+              {(musicLoading || music?.playlists?.length > 0 || (music?.configured === false && selected?.emotion_score)) && (
+                <section className="panel">
+                  <h2 className="panel-title"><Music size={16} /> 어울리는 노래</h2>
+                  {musicLoading && <p className="panel-sub">감정에 맞는 플레이리스트를 찾는 중...</p>}
+                  {music?.playlists?.length > 0 && (
+                    <div className="music-list">
                       {music.playlists.map((p) => (
-                        <a
-                          key={p.id}
-                          href={p.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            display: 'flex', alignItems: 'center', gap: 8,
-                            padding: '8px 12px', background: 'var(--bg)',
-                            border: '1px solid var(--border)', borderRadius: 10,
-                            textDecoration: 'none', color: 'var(--text)', fontSize: 12, flex: 1, minWidth: 140,
-                          }}
-                        >
-                          {p.image && <img src={p.image} alt="" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />}
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                        <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="music-item">
+                          {p.image ? <img src={p.image} alt="" /> : <i style={{ background: emotionBackground(selected.emotion_tags) }} />}
+                          <span>{p.name}</span>
                         </a>
                       ))}
+                      <span className="panel-sub">YouTube 검색 결과예요</span>
                     </div>
-                  </div>
-                )}
-                {music?.configured === false && selected?.emotion_score && (
-                  // YouTube API 키 없을 때 → 직접 YouTube 검색 링크 제공
-                  <div style={{ marginTop: 16 }}>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>감정에 어울리는 음악 찾기</p>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  )}
+                  {music?.configured === false && selected?.emotion_score && (
+                    // YouTube API 키 없을 때 → 직접 YouTube 검색 링크 제공
+                    <div className="music-list">
                       {(() => {
                         const moodKo = selected.emotion_tags?.split(',')[0] || (selected.emotion_score >= 4 ? '기쁨' : selected.emotion_score <= 2 ? '힐링' : '감성');
                         const moodEn = selected.emotion_score >= 4 ? 'happy' : selected.emotion_score <= 2 ? 'healing sad' : 'chill';
                         const genre = musicGenres[0] || '';
                         return [
-                          { label: '플레이리스트', query: `${moodKo}${genre ? ' ' + genre : ''} 음악 플레이리스트` },
-                          { label: 'lo-fi', query: `lofi ${moodEn}${genre ? ' ' + genre : ''} music` },
+                          { label: 'YouTube에서 플레이리스트 찾기', query: `${moodKo}${genre ? ' ' + genre : ''} 음악 플레이리스트` },
+                          { label: 'YouTube에서 lo-fi 찾기', query: `lofi ${moodEn}${genre ? ' ' + genre : ''} music` },
                         ];
                       })().map(({ label, query }) => (
-                        <a
-                          key={label}
-                          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 6,
-                            padding: '8px 14px', background: 'var(--bg)',
-                            border: '1px solid var(--border)', borderRadius: 10,
-                            textDecoration: 'none', color: 'var(--text)', fontSize: 13,
-                          }}
-                        >
-                          {label}
+                        <a key={label} href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" className="music-item">
+                          <i style={{ background: emotionBackground(selected.emotion_tags) }} />
+                          <span>{label}</span>
                         </a>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-                  <button onClick={() => navigate(`/chat?diary_id=${selected.id}`)} style={{ flex: '1 1 auto', padding: '12px 0', background: 'var(--primary)', color: 'white', fontWeight: 600, minWidth: 120 }}>이 일기로 AI 채팅</button>
-                  <button onClick={() => handleExportPDF(selected)} style={{ padding: '12px 16px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontWeight: 600 }} title="PDF로 저장"><FileText size="1em" /></button>
-                  <button onClick={handleEditStart} style={{ padding: '12px 20px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontWeight: 600 }}><Pencil size="1em" /> 수정</button>
-                  {confirmDeleteId === selected.id ? (
-                    <>
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
-                        {(PERSONA_CONFIRM[persona] || PERSONA_CONFIRM.friend).deleteMsg}
-                      </span>
-                      <button onClick={() => handleDelete(selected.id)} style={{ padding: '12px 16px', background: '#e08080', color: 'white', fontWeight: 600 }}>
-                        {(PERSONA_CONFIRM[persona] || PERSONA_CONFIRM.friend).confirmBtn}
-                      </button>
-                      <button onClick={() => setConfirmDeleteId(null)} style={{ padding: '12px 16px', background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-                        {(PERSONA_CONFIRM[persona] || PERSONA_CONFIRM.friend).cancelBtn}
-                      </button>
-                    </>
-                  ) : (
-                    <button onClick={() => setConfirmDeleteId(selected.id)} style={{ padding: '12px 20px', background: '#fde8e8', color: '#e07070' }}>삭제</button>
                   )}
-                </div>
-              </>
-            )}
+                </section>
+              )}
+
+              {personaPanel}
+            </aside>
           </div>
-        ) : (
-
-          <div>
-
-            <div className="card" style={{ cursor: 'default', marginBottom: 24 }}>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}><MessageSquare size="1em" /> AI 채팅 말투 선택</p>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {AI_PERSONAS.map((p) => (
-                  <button
-                    key={p.key}
-                    onClick={() => {
-                      setPersona(p.key);
-                      localStorage.setItem('ai_persona', p.key);
-                    }}
-                    style={{
-                      flex: '1 0 auto',
-                      padding: '10px 12px',
-                      borderRadius: 12,
-                      border: persona === p.key ? '2px solid var(--primary)' : '1px solid var(--border)',
-                      background: persona === p.key ? 'var(--primary-light)' : 'var(--bg)',
-                      color: persona === p.key ? 'var(--primary-dark)' : 'var(--text)',
-                      cursor: 'pointer',
-                      textAlign: 'center',
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    <div style={{ fontSize: 20, marginBottom: 2, display: 'flex', justifyContent: 'center' }}>{(() => { const P = PERSONA_ICONS[p.key]; return <P size="1em" strokeWidth={1.75} />; })()}</div>
-                    <div style={{ fontSize: 13, fontWeight: persona === p.key ? 600 : 400 }}>{p.name}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{p.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 24, display: 'flex', alignItems: 'center', gap: 10 }}>
-                나의 일기
-                {diaries.length > 0 && (
-                  <span style={{ fontSize: 13, background: 'var(--primary-light)', color: 'var(--primary-dark)', padding: '2px 10px', borderRadius: 20, fontWeight: 600, fontFamily: 'Noto Sans KR, sans-serif' }}>
-                    {diaries.length}
-                  </span>
-                )}
-              </h2>
-              <button
-                onClick={() => {
-                  if (showForm) {
-                    stopListening();
-                    setWeatherInfo(null);
-                    setTitle('');
-                    setContent('');
-                    localStorage.removeItem('diary_draft');
-                  } else {
-                    fetchWeather();
-                  }
-                  setShowForm(!showForm);
-                }}
-                style={{ padding: '10px 20px', background: 'var(--primary)', color: 'white', fontWeight: 600 }}
-              >
-                {showForm ? '취소' : '+ 새 일기'}
-              </button>
-            </div>
-
-            {diaries.length > 0 && (
-              <div style={{ position: 'relative', marginBottom: 20 }}>
-                <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: 15, pointerEvents: 'none' }}><Search size="1em" /></span>
-
-                <input
-                  type="text"
-                  placeholder="제목, 내용, 감정 태그로 검색"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{ paddingLeft: 40 }}
-                />
-              </div>
+        </>
+      ) : (
+        /* ───────── 일기 목록 / 쓰기 ───────── */
+        <>
+          <PageHeader title={username ? `안녕하세요 ${username}님` : '안녕하세요'} sub={today}>
+            {!showForm && (
+              <button className="btn-ink" onClick={openForm}><NotebookPen size={16} /> 오늘 일기 쓰기</button>
             )}
+          </PageHeader>
 
-            {showForm && (
-              <form onSubmit={handleCreate} className="card" style={{ cursor: 'default', marginBottom: 24 }}>
-
-                {draftRestored && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, padding: '8px 12px', background: 'var(--primary-light)', borderRadius: 8, fontSize: 13 }}>
-                    <span style={{ color: 'var(--primary-dark)' }}>이전에 작성하던 초안을 불러왔어요</span>
-                    <button
-                      type="button"
-                      onClick={() => { setTitle(''); setContent(''); localStorage.removeItem('diary_draft'); setDraftRestored(false); }}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary-dark)', fontSize: 12, padding: '0 4px' }}
-                    >
-                      지우기
-                    </button>
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 8 }}>
-                  <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', flex: 1, minWidth: 0 }}>오늘 하루를 기록해요</h3>
-                  {weatherInfo && (
-                    <span style={{ fontSize: 13, color: 'var(--text-muted)', background: 'var(--bg)', padding: '4px 10px', borderRadius: 20, border: '1px solid var(--border)', flexShrink: 0, whiteSpace: 'nowrap' }}>
-                      {(() => { const W = weatherIcon(weatherInfo.code); return <W size="1em" />; })()} {weatherInfo.text} {weatherInfo.temperature}°C
-                    </span>
-                  )}
-                </div>
-
-                <input placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} style={{ marginBottom: 12 }} />
-
-                <div style={{ position: 'relative', marginBottom: 16 }}>
-                  <textarea
-                    placeholder="오늘 어떤 하루였나요?"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    rows={5}
-                    style={{ paddingBottom: 40, marginBottom: 0 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleVoiceToggle(setContent)}
-                    title={isListening ? '음성 입력 중지' : '음성으로 입력'}
-                    style={{
-                      position: 'absolute', bottom: 10, right: 10,
-                      padding: '5px 11px', fontSize: 16, borderRadius: 10,
-                      background: isListening ? '#e08080' : 'var(--primary-light)',
-                      color: isListening ? 'white' : 'var(--primary-dark)',
-                      border: 'none', cursor: 'pointer',
-                      animation: isListening ? 'blink 1s step-end infinite' : 'none',
-
-                    }}
-                  >
-                   <Mic size="1em" />
-                  </button>
-                </div>
-                <button type="submit" disabled={loading} style={{ width: '100%', padding: '13px 0', background: 'var(--primary)', color: 'white', fontWeight: 600 }}>
-                  {loading ? '감정 분석 중...' : '저장하기'}
-                </button>
-              </form>
-            )}
-
-            {filteredDiaries.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-                <div style={{ fontSize: 48, marginBottom: 16, display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>{search ? <Search size="1em" strokeWidth={1.5} /> : <NotebookPen size="1em" strokeWidth={1.5} />}</div>
-                <p>{search ? `"${search}" 검색 결과가 없어요` : '아직 일기가 없어요. 첫 일기를 써보세요!'}</p>
-
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {filteredDiaries.map((diary) => (
-                  <div key={diary.id} className="card" style={{ cursor: 'pointer', transition: 'transform 0.15s ease, box-shadow 0.15s ease' }} onClick={() => setSelected(diary)}
-                    onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 24px rgba(180,120,80,0.15)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'var(--shadow)'; }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                      <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, marginBottom: 4, flex: 1, minWidth: 0 }}>{diary.title}</h3>
-                      {diary.emotion_score && (
-                        <span style={{ background: emotionColor(diary.emotion_score), color: 'white', padding: '2px 10px', borderRadius: 20, fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0 }}>
-                          {diary.emotion_score}점
-                        </span>
-                      )}
+          <div className="diary-cols">
+            <div className="diary-main">
+              {showForm && (
+                <form onSubmit={handleCreate} className="diary-write">
+                  {draftRestored && (
+                    <div className="diary-draft">
+                      <span>이전에 쓰던 초안을 불러왔어요</span>
+                      <button type="button" onClick={() => { setTitle(''); setContent(''); localStorage.removeItem('diary_draft'); setDraftRestored(false); }}>지우기</button>
                     </div>
-                    <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 8 }}>
-                      {new Date(diary.created_at).toLocaleDateString('ko-KR')}
-                    </p>
-                    {diary.emotion_tags && (
-                      <p style={{ color: 'var(--primary)', fontSize: 13 }}>{diary.emotion_tags}</p>
+                  )}
+                  <div className="diary-write-top">
+                    <b>오늘 일기</b>
+                    {weatherInfo && (
+                      <span className="diary-weather">
+                        {(() => { const W = weatherIcon(weatherInfo.code); return <W size={15} />; })()} {weatherInfo.text} {weatherInfo.temperature}° 자동 기록
+                      </span>
                     )}
                   </div>
-                ))}
+                  <input className="diary-title-input" placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="제목" />
+                  <textarea className="diary-body-input" placeholder="오늘 어떤 하루였나요?" value={content} onChange={(e) => setContent(e.target.value)} rows={9} aria-label="일기 내용" />
+                  <div className="diary-write-bar">
+                    {voiceButton(setContent)}
+                    <span className="diary-count">{content.length}자</span>
+                    <button type="button" className="btn-soft" onClick={closeForm}>취소</button>
+                    <button type="submit" className="btn-ink" disabled={loading || !title || !content}>{loading ? '감정 분석 중...' : '저장하기'}</button>
+                  </div>
+                </form>
+              )}
+
+              <div className="diary-list-head">
+                <h2>나의 일기 {diaries.length > 0 && <span>{diaries.length}</span>}</h2>
               </div>
-            )}
+
+              {diaries.length > 0 && (
+                <label className="diary-search">
+                  <Search size={16} />
+                  <input type="text" placeholder="제목 · 내용 · 감정으로 찾기" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="일기 검색" />
+                </label>
+              )}
+
+              {filteredDiaries.length === 0 ? (
+                <div className="diary-empty">
+                  {search ? <Search size={40} strokeWidth={1.5} /> : <NotebookPen size={40} strokeWidth={1.5} />}
+                  <p>{search ? `"${search}" 검색 결과가 없어요` : '아직 일기가 없어요. 첫 일기를 써 보세요!'}</p>
+                  {!search && !showForm && <button className="btn-ink" onClick={openForm}>첫 일기 쓰기</button>}
+                </div>
+              ) : (
+                <ul className="diary-list">
+                  {filteredDiaries.map((diary) => (
+                    <li key={diary.id}>
+                      <button className="diary-item" onClick={() => setSelected(diary)}>
+                        <i className="diary-item-bar" style={{ background: emotionBackground(diary.emotion_tags, 180) }} />
+                        <span className="diary-item-body">
+                          <span className="diary-item-meta">
+                            {formatDate(diary.created_at, true)}
+                            {diary.emotion_score ? ` · ${diary.emotion_score}점` : ''}
+                          </span>
+                          <b>{diary.title}</b>
+                          <EmotionChips tags={diary.emotion_tags} size="sm" />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <aside className="diary-side">
+              {showForm && (
+                <section className="panel">
+                  <h2 className="panel-title diary-accent"><Sparkles size={16} /> 저장하면 AI가 읽고 붙여 줘요</h2>
+                  <ul className="diary-ai-list">
+                    <li><Heart size={16} /><span><b>감정 태그 · 점수</b>10가지 중 최대 3개 · 1~5점</span></li>
+                    <li><Music size={16} /><span><b>어울리는 노래</b>감정과 좋아하는 장르로 골라요</span></li>
+                    <li><Lightbulb size={16} /><span><b>맞춤 솔루션</b>1~2점인 날 해 볼 만한 일 3가지</span></li>
+                    <li><MessageCircle size={16} /><span><b>AI 친구와 대화</b>이 일기 전용 대화방이 열려요</span></li>
+                  </ul>
+                </section>
+              )}
+
+              {weekList.length > 0 && (
+                <section className="panel">
+                  <h2 className="panel-title">최근 7일 감정</h2>
+                  <div className="week-bar">
+                    {weekList.map(([t, n]) => (
+                      <i key={t} style={{ flex: n, background: EMOTION_COLORS[t] || 'var(--border)' }} title={`${t} ${n}`} />
+                    ))}
+                  </div>
+                  <p className="panel-sub">{weekList.map(([t, n]) => `${t} ${n}`).join(' · ')}</p>
+                </section>
+              )}
+
+              {personaPanel}
+            </aside>
           </div>
-        )}
-      </div>
-      <BottomNav />
+        </>
+      )}
     </div>
   );
 }

@@ -1,0 +1,288 @@
+/* 연애 상담: 왼쪽 입력 · 결과 / 오른쪽 지난 상담 */
+.cs-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 36px 32px;
+}
+
+.cs-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cs-head h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.cs-quota {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cs-quota.out {
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.cs-sub {
+  margin: 6px 0 24px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cs-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.cs-main {
+  flex: 2 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cs-side {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.cs-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cs-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cs-form label > span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cs-form label b {
+  color: var(--primary);
+}
+
+.cs-form label small {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.cs-form textarea {
+  margin-bottom: 0;
+}
+
+.cs-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.cs-submit {
+  align-self: flex-end;
+  padding: 12px 28px;
+}
+
+.cs-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.cs-verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.cs-verdicts span {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  word-break: keep-all;
+}
+
+.cs-verdicts span.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+  font-weight: 800;
+}
+
+.cs-script {
+  border-radius: 16px;
+  background: var(--primary-light);
+  padding: 16px 18px;
+}
+
+.cs-script-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cs-script-head > span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.cs-script-head .btn-soft {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.cs-script p {
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+.cs-detail-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.cs-fields {
+  margin-bottom: 20px;
+}
+
+.cs-fields dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.cs-fields dd {
+  margin: 0 0 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.cs-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.cs-delete .btn-danger-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cs-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.cs-item:hover,
+.cs-item.active {
+  background: var(--primary-light);
+  opacity: 1;
+}
+
+.cs-item-date {
+  grid-row: span 2;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.cs-item-text {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-item-verdict {
+  justify-self: start;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+@media (max-width: 640px) {
+  .cs-page {
+    padding: 24px 16px;
+  }
+
+  .cs-head h1 {
+    font-size: 24px;
+  }
+
+  .cs-two {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-submit {
+    align-self: stretch;
+  }
+}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { Sprout } from 'lucide-react';
 import { HOBBY_ICONS } from '../icons';
+import './OnboardingPage.css';
 
 const MUSIC_GENRES = [
   '팝', 'K-POP', '발라드', '힙합', 'R&B', '인디', '재즈', '클래식', '록', 'EDM', '트로트', 'OST',
@@ -68,104 +69,41 @@ export default function OnboardingPage() {
     navigate('/diary');
   };
 
+  const chip = (key, cls, onClick, sel) => {
+    const H = HOBBY_ICONS[key];
+    return (
+      <button key={key} type="button" className={`pick-chip ${cls}${sel ? ' sel' : ''}`} onClick={() => onClick(key)} aria-pressed={sel}>
+        {H && <H size={14} />} {key}
+      </button>
+    );
+  };
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div className="auth-card" style={{ width: '100%', maxWidth: 520, background: 'var(--surface)', borderRadius: 'var(--radius)', padding: '40px 36px', boxShadow: 'var(--shadow)' }}>
+    <div className="ob-page">
+      <div className="ob-card">
+        <header className="ob-head">
+          <span className="ob-icon"><Sprout size={26} strokeWidth={1.75} /></span>
+          <p className="ob-brand">Moodiary</p>
+          <h1>나에 대해 알려주세요</h1>
+          <p>감정이 힘들 때 딱 맞는 활동과 노래를 추천해 드릴게요<br />나중에 프로필에서 언제든 바꿀 수 있어요</p>
+        </header>
 
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{ fontSize: 36, marginBottom: 10 }}><Sprout size="1em" strokeWidth={1.75} style={{ color: 'var(--primary)' }} /></div>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, color: 'var(--primary)', marginBottom: 8 }}>
-            나에 대해 알려주세요
-          </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 14, lineHeight: 1.7 }}>
-            감정이 힘들 때 딱 맞는 활동을 추천해드릴게요.<br />
-            나중에 프로필에서 언제든 바꿀 수 있어요.
-          </p>
-        </div>
+        <section className="ob-group">
+          <h2>좋아하는 것 <small>(여러 개 선택 가능)</small></h2>
+          <div className="ob-chips">{CATEGORIES.map(({ key }) => chip(key, 'like', toggleLike, likes.has(key)))}</div>
+        </section>
 
-        <div style={{ marginBottom: 24 }}>
-          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>
-            좋아하는 것 <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: 12 }}>(여러 개 선택 가능)</span>
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {CATEGORIES.map(({ key }) => {
-              const selected = likes.has(key);
-              return (
-                <button
-                  key={key}
-                  onClick={() => toggleLike(key)}
-                  style={{
-                    padding: '8px 14px', borderRadius: 20, fontSize: 13,
-                    background: selected ? 'var(--primary)' : 'var(--bg)',
-                    color: selected ? 'white' : 'var(--text)',
-                    border: selected ? '1px solid var(--primary)' : '1px solid var(--border)',
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                >
-                  {(() => { const H = HOBBY_ICONS[key]; return H ? <H size="1em" /> : null; })()} {key}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <section className="ob-group">
+          <h2>싫어하거나 하기 싫은 것 <small>(선택 사항)</small></h2>
+          <div className="ob-chips">{CATEGORIES.map(({ key }) => chip(key, 'dislike', toggleDislike, dislikes.has(key)))}</div>
+        </section>
 
-        <div style={{ marginBottom: 32 }}>
-          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>
-            싫어하거나 하기 싫은 것 <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: 12 }}>(선택 사항)</span>
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {CATEGORIES.map(({ key }) => {
-              const selected = dislikes.has(key);
-              return (
-                <button
-                  key={key}
-                  onClick={() => toggleDislike(key)}
-                  style={{
-                    padding: '8px 14px', borderRadius: 20, fontSize: 13,
-                    background: selected ? '#fde8e8' : 'var(--bg)',
-                    color: selected ? '#e07070' : 'var(--text)',
-                    border: selected ? '1px solid #e08080' : '1px solid var(--border)',
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                >
-                  {(() => { const H = HOBBY_ICONS[key]; return H ? <H size="1em" /> : null; })()} {key}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <section className="ob-group">
+          <h2>좋아하는 음악 장르 <small>(선택 사항)</small></h2>
+          <div className="ob-chips">{MUSIC_GENRES.map((g) => chip(g, 'genre', toggleGenre, musicGenres.has(g)))}</div>
+        </section>
 
-        <div style={{ marginBottom: 32 }}>
-          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>
-            좋아하는 음악 장르 <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: 12 }}>(선택 사항)</span>
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {MUSIC_GENRES.map((g) => {
-              const selected = musicGenres.has(g);
-              return (
-                <button
-                  key={g}
-                  onClick={() => toggleGenre(g)}
-                  style={{
-                    padding: '8px 14px', borderRadius: 20, fontSize: 13,
-                    background: selected ? '#7090c0' : 'var(--bg)',
-                    color: selected ? 'white' : 'var(--text)',
-                    border: selected ? '1px solid #7090c0' : '1px solid var(--border)',
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                >
-                  {g}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          style={{ width: '100%', padding: '14px 0', background: 'var(--primary)', color: 'white', fontWeight: 600, fontSize: 15, borderRadius: 12 }}
-        >
+        <button onClick={handleSave} disabled={saving} className="btn-ink ob-submit">
           {saving ? '저장 중...' : likes.size === 0 && musicGenres.size === 0 ? '건너뛰기' : '저장하고 시작하기'}
         </button>
       </div>

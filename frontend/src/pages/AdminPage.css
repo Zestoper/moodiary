@@ -1,0 +1,190 @@
+/* 관리자 */
+.ad-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 36px 32px;
+}
+
+.ad-title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 16px;
+}
+
+.ad-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 24px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ad-tabs button {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ad-tabs button.on {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.ad-muted {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.ad-loading {
+  text-align: center;
+  padding: 40px 0;
+}
+
+.ad-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.ad-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ad-stat span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ad-stat b {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.ad-stat small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+.ad-table-wrap {
+  overflow-x: auto;
+  padding: 8px 12px;
+}
+
+.ad-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ad-table-wrap th {
+  text-align: left;
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.ad-table-wrap td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ad-table-wrap tr:last-child td {
+  border-bottom: none;
+}
+
+.ad-admin {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.ad-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ad-status.paid {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+.ad-status.test {
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.ad-grant-input {
+  width: 64px;
+  padding: 5px 8px;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.btn-ink.ad-grant {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.ad-usage-panel {
+  max-width: 520px;
+}
+
+.ad-usage {
+  margin-bottom: 16px;
+}
+
+.ad-usage > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.ad-meter {
+  height: 8px;
+  border-radius: 8px;
+  background: var(--primary-light);
+  overflow: hidden;
+}
+
+.ad-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--primary);
+}
+
+.ad-usage-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.ad-usage-total span:last-child {
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  .ad-page {
+    padding: 24px 16px;
+  }
+}

@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toPng } from 'html-to-image';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Share2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Share2 } from 'lucide-react';
 import { getRecap } from '../api/report';
 import { useToast } from '../context/ToastContext';
+import { EMOTION_COLORS } from '../constants/emotions';
 import './RecapPage.css';
 
-// 감정마다 카드 색 (감정 분석 태그 10종)
-const EMOTION_COLORS = {
-  기쁨: ['#ffb347', '#ff7e5f'], 설렘: ['#ff9a9e', '#fad0c4'], 감사: ['#f6d365', '#fda085'],
-  평온: ['#84fab0', '#8fd3f4'], 희망: ['#a1c4fd', '#c2e9fb'], 슬픔: ['#89a4c7', '#5b6f95'],
-  우울: ['#6a7b9c', '#3f4c6b'], 외로움: ['#a18cd1', '#6f5fa8'], 불안: ['#c3a3d6', '#8e7cc3'], 분노: ['#f5576c', '#c33764'],
-};
-const DEFAULT_COLORS = ['#d4845a', '#b5633d'];
+// 감정마다 카드 색: 그 감정 색 + 어울리는 감정 색 (constants/emotions.js의 10색)
+const PAIR = { 기쁨: '희망', 설렘: '기쁨', 감사: '평온', 평온: '감사', 희망: '기쁨', 슬픔: '평온', 외로움: '설렘', 불안: '기쁨', 분노: '설렘', 우울: '외로움' };
+const C = EMOTION_COLORS;
+const DEFAULT_COLORS = [C.평온, C.감사];
+const emoPair = (tag) => (C[tag] ? [C[tag], C[PAIR[tag]]] : DEFAULT_COLORS);
 const WEATHER_PHRASE = { 맑음: '맑은 날', 구름: '흐린 날', 안개: '안개 낀 날', 비: '비 오는 날', 눈: '눈 오는 날', 뇌우: '천둥 치는 날' };
 const SCORE_LABEL = { 1: '많이 힘들었어', 2: '조금 힘들었어', 3: '그럭저럭', 4: '꽤 좋았어', 5: '정말 좋았어' };
 
@@ -51,14 +50,14 @@ function Trend({ points, isYear }) {
 function buildCards(r, isYear) {
   const top = r.top_emotions?.[0];
   const cards = [];
-  cards.push({ key: 'intro', colors: ['#d4845a', '#8e5a3c'], body: (
+  cards.push({ key: 'intro', colors: ['#6d5bd0', '#9d8cf5'], body: (
     <>
       <p className="recap-kicker">MOODIARY RECAP</p>
       <h2 className="recap-big">{r.period}의<br />내 마음</h2>
       <p className="recap-sub">일기 <b>{r.count}</b>편 · <b>{r.days_written}</b>일 동안 기록했어</p>
     </>
   ) });
-  if (top) cards.push({ key: 'top', colors: EMOTION_COLORS[top.tag] || DEFAULT_COLORS, body: (
+  if (top) cards.push({ key: 'top', colors: emoPair(top.tag), dark: true, body: (
     <>
       <p className="recap-kicker">가장 많이 느낀 감정</p>
       <h2 className="recap-huge">{top.tag}</h2>
@@ -74,7 +73,7 @@ function buildCards(r, isYear) {
       </div>
     </>
   ) });
-  cards.push({ key: 'trend', colors: ['#667eea', '#764ba2'], body: (
+  cards.push({ key: 'trend', colors: [C.희망, C.기쁨], dark: true, body: (
     <>
       <p className="recap-kicker">마음의 흐름</p>
       <h2 className="recap-big">평균 {r.avg_score ?? '-'}점</h2>
@@ -82,7 +81,7 @@ function buildCards(r, isYear) {
       <Trend points={r.trend || []} isYear={isYear} />
     </>
   ) });
-  if (r.best_day) cards.push({ key: 'days', colors: ['#f093fb', '#f5576c'], body: (
+  if (r.best_day) cards.push({ key: 'days', colors: [C.설렘, C.기쁨], dark: true, body: (
     <>
       <p className="recap-kicker">기억에 남는 날</p>
       <div className="recap-day">
@@ -98,7 +97,7 @@ function buildCards(r, isYear) {
       )}
     </>
   ) });
-  if (r.weather?.length || r.best_weekday) cards.push({ key: 'pattern', colors: ['#43cea2', '#185a9d'], body: (
+  if (r.weather?.length || r.best_weekday) cards.push({ key: 'pattern', colors: [C.평온, C.희망], dark: true, body: (
     <>
       <p className="recap-kicker">데이터로 찾은 나의 패턴</p>
       {r.weather?.length > 0 && (
@@ -112,14 +111,14 @@ function buildCards(r, isYear) {
       {r.best_weekday && <p className="recap-sub" style={{ marginTop: 16 }}><b>{r.best_weekday}요일</b>에 가장 기분이 좋았어</p>}
     </>
   ) });
-  cards.push({ key: 'streak', colors: ['#fc5c7d', '#6a82fb'], body: (
+  cards.push({ key: 'streak', colors: [C.외로움, C.평온], dark: true, body: (
     <>
       <p className="recap-kicker">꾸준함</p>
       <h2 className="recap-huge">{r.longest_streak}일</h2>
       <p className="recap-sub">연속으로 일기를 썼어</p>
     </>
   ) });
-  cards.push({ key: 'final', colors: ['#d4845a', '#3d2b1f'], final: true, body: (
+  cards.push({ key: 'final', colors: ['#1b1838', '#3b2f7a'], final: true, body: (
     <>
       <p className="recap-kicker">{r.period}을 돌아보며</p>
       <h2 className="recap-quote">{r.ai_line || '기록해준 모든 날이 다 소중했어. 다음 페이지도 같이 써 내려가자.'}</h2>
@@ -186,7 +185,7 @@ export default function RecapPage() {
   return (
     <div className="recap-page">
       <nav className="recap-top">
-        <button className="btn-ghost recap-back" onClick={() => navigate(-1)}><ArrowLeft size="1em" /> 돌아가기</button>
+        <h1 className="recap-title">감정 결산</h1>
         <div className="recap-tabs">
           {[['this', '이번 달'], ['last', '지난 달'], ['year', '올해']].map(([k, label]) => (
             <button key={k} className={periodKey === k ? 'active' : ''} onClick={() => setParams({ period: k })}>{label}</button>
@@ -194,12 +193,14 @@ export default function RecapPage() {
         </div>
       </nav>
 
+      <p className="recap-note">숫자는 모두 내 일기로 계산하고 마지막 한 줄 총평만 AI가 써요</p>
+
       {loading && <div className="recap-card recap-skeleton" />}
 
       {!loading && data && data.count === 0 && (
         <div className="recap-empty">
           <p>{data.period}에는 아직 쓴 일기가 없어</p>
-          <button onClick={() => navigate('/diary')}>일기 쓰러 가기</button>
+          <button onClick={() => navigate('/diary', { state: { write: true } })}>일기 쓰러 가기</button>
         </div>
       )}
 
@@ -212,7 +213,7 @@ export default function RecapPage() {
             <div
               ref={cardRef}
               key={card.key}
-              className="recap-card"
+              className={`recap-card${card.dark ? ' dark' : ''}`}
               style={{ background: `linear-gradient(150deg, ${card.colors[0]}, ${card.colors[1]})` }}
               onClick={(e) => {
                 const { left, width } = e.currentTarget.getBoundingClientRect();
