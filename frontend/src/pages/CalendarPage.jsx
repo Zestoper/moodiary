@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { getDiaries } from '../api/diary';
 import { getMonthlyReport } from '../api/report';
 import { useToast } from '../context/ToastContext';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ChartLine, ChevronLeft, ChevronRight, FileText, MessageCircle, NotebookPen } from 'lucide-react';
+import { emotionBackground, tagsOf } from '../components/EmotionChips';
+import { EMOTIONS, EMOTION_COLORS, ON_EMOTION } from '../constants/emotions';
+import './CalendarPage.css';
 import { weatherIcon } from '../icons';
-import PageHeader from '../components/PageHeader';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -40,15 +42,8 @@ export default function CalendarPage() {
     fetchDiaries();
   }, []);
 
-  const emotionColor = (score) => {
-
-    if (!score) return null;
-    if (score >= 5) return '#6dc09a';
-    if (score >= 4) return '#8dcc9e';
-    if (score >= 3) return '#e0c080';
-    if (score >= 2) return '#e8a070';
-    return '#e08080';
-  };
+  // 그날 첫 감정의 색 (감정 분석 전이면 없음)
+  const diaryColor = (d) => (d && tagsOf(d.emotion_tags)[0] ? EMOTION_COLORS[tagsOf(d.emotion_tags)[0]] : null);
 
   const toLocalDateKey = (isoStr) => {
     const d = new Date(isoStr);
@@ -150,351 +145,185 @@ export default function CalendarPage() {
     month === todayDate.getMonth() &&
     year === todayDate.getFullYear();
 
+  const tagList = Object.entries(tagCount).sort((x, y) => y[1] - x[1]);
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-
-
-      <div className="page-body mobile-pad" style={{ maxWidth: 960, margin: '0 auto', padding: '36px 32px' }}>
-        <PageHeader title="감정 캘린더" sub={todayStr}>
-          <button className="btn-secondary" onClick={() => navigate('/recap')}>감정 결산 보기</button>
-        </PageHeader>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <button
-            onClick={prevMonth}
-            style={{ background: 'var(--surface)', color: 'var(--text)', padding: '8px 18px', border: '1px solid var(--border)', borderRadius: 12, fontSize: 16 }}
-          >
-           <ArrowLeft size="1em" />
-          </button>
-          <h2 style={{ fontSize: 22, color: 'var(--text)' }}>
-            {year}년 {month + 1}월
-          </h2>
-          <button
-            onClick={nextMonth}
-            style={{ background: 'var(--surface)', color: 'var(--text)', padding: '8px 18px', border: '1px solid var(--border)', borderRadius: 12, fontSize: 16 }}
-          >
-            <ArrowRight size="1em" />
-          </button>
-        </div>
-
-        {monthDiaries.length > 0 ? (
-          <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
-
-            <div className="card" style={{ padding: '12px 20px', flex: 1, minWidth: 100, textAlign: 'center' }}>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>작성한 일기</p>
-              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--primary)', }}>
-                {monthDiaries.length}개
-              </p>
+    <div className="page-body mobile-pad cal-page">
+      <div className="cal-cols">
+        <section className="cal-main">
+          <header className="cal-head">
+            <h1>{year}년 {month + 1}월</h1>
+            <div className="cal-nav">
+              <button onClick={prevMonth} aria-label="이전 달"><ChevronLeft size={20} /></button>
+              <button onClick={nextMonth} aria-label="다음 달"><ChevronRight size={20} /></button>
             </div>
+            <button className="btn-soft cal-recap" onClick={() => navigate('/recap')}><ChartLine size={16} /> 감정 결산 보기</button>
+          </header>
+          <p className="cal-today">오늘 {todayStr}</p>
 
-            {avgScore && (
-              <div className="card" style={{ padding: '12px 20px', flex: 1, minWidth: 100, textAlign: 'center' }}>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>평균 감정</p>
-                <p style={{ fontSize: 20, fontWeight: 700, color: emotionColor(Math.round(avgScore)) || 'var(--primary)', }}>
-                  {avgScore}점
-                </p>
-              </div>
-            )}
-
-            {topTag && (
-              <div className="card" style={{ padding: '12px 20px', flex: 1, minWidth: 100, textAlign: 'center' }}>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>대표 감정</p>
-                <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary)', }}>
-                  {topTag}
-                </p>
-              </div>
-            )}
-          </div>
-        ) : (
-
-          <div style={{ textAlign: 'center', padding: '16px 0', color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
-            이번 달은 아직 일기가 없어요. 일기를 써보세요!
-          </div>
-        )}
-
-        <div className="mcard card" style={{ marginBottom: 20 }}>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 8 }}>
-            {WEEKDAYS.map((d, i) => (
-              <div
-                key={d}
-                style={{
-                  textAlign: 'center',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  padding: '4px 0',
-                  color: i === 0 ? '#e08080'
-                       : i === 6 ? '#7090c0'
-                       : 'var(--text-muted)',
-                }}
-              >
-                {d}
-              </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+          <div className="cal-grid" role="grid" aria-label={`${year}년 ${month + 1}월 감정 캘린더`}>
+            {WEEKDAYS.map((d) => <span key={d} className="cal-weekday">{d}</span>)}
             {cells.map((day, idx) => {
-
-              if (!day) return <div key={idx} style={{ aspectRatio: '1' }} />;
-
-              const dateKey = getDateKey(day);
-              const diary = diaryMap[dateKey];
-              const color = diary ? emotionColor(diary.emotion_score) : null;
+              if (!day) return <span key={idx} />;
+              const diary = diaryMap[getDateKey(day)];
+              const color = diaryColor(diary);
+              const firstTag = diary ? tagsOf(diary.emotion_tags)[0] : null;
               const todayFlag = isToday(day);
-              const isSelected = selectedDiary?.id === diary?.id && !!diary;
-
-              const col = idx % 7;
-              const textColor = color
-                ? 'rgba(255,255,255,0.95)'
-                : col === 0 ? '#e08080'
-                : col === 6 ? '#7090c0'
-                : 'var(--text)';
-
+              const isSelected = !!diary && selectedDiary?.id === diary.id;
               return (
-                <div
+                <button
                   key={idx}
-                  onClick={() => {
-                    if (!diary) return;
-                    setSelectedDiary(isSelected ? null : diary);
-
-                  }}
-                  style={{
-                    aspectRatio: '1',
-                    background: color ? `${color}cc` : 'transparent',
-
-                    border: isSelected
-                      ? '2px solid var(--primary-dark)'
-                      : todayFlag
-                      ? '2px solid var(--primary)'
-                      : '1px solid var(--border)',
-                    borderRadius: 10,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: diary ? 'pointer' : 'default',
-                    transition: 'transform 0.1s ease',
-                  }}
-                  onMouseEnter={(e) => { if (diary) e.currentTarget.style.transform = 'scale(1.08)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
+                  className={`cal-cell${diary ? ' has' : ''}${todayFlag ? ' today' : ''}${isSelected ? ' selected' : ''}`}
+                  style={color ? { background: `${color}38` } : undefined}
+                  disabled={!diary}
+                  onClick={() => setSelectedDiary(isSelected ? null : diary)}
+                  aria-label={`${month + 1}월 ${day}일${firstTag ? ` ${firstTag}` : ''}`}
                 >
-                  <span style={{ fontSize: 13, fontWeight: todayFlag ? 700 : 400, color: textColor }}>
-                    {day}
-                  </span>
-                  {diary?.emotion_score && (
-                    <span style={{ fontSize: 9, color: color ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)', marginTop: 1 }}>
-                      {diary.emotion_score}점
+                  <span className="cal-day">{day}</span>
+                  {diary && (
+                    <span className="cal-emo">
+                      {color ? <i style={{ background: color }} /> : <i className="cal-emo-none" />}
+                      <span>{firstTag || '분석 전'}</span>
                     </span>
                   )}
-
                   {diary?.weather_code != null && (
-                    <span style={{ fontSize: 9, lineHeight: 1, marginTop: 1 }}>
-                      {(() => { const W = weatherIcon(diary.weather_code); return <W size="1em" />; })()}
-                    </span>
+                    <span className="cal-weather">{(() => { const W = weatherIcon(diary.weather_code); return <W size={12} />; })()}</span>
                   )}
-                  {diary && !diary.emotion_score && diary.weather_code == null && (
-                    <div style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--primary)', marginTop: 2 }} />
-                  )}
-                </div>
+                </button>
               );
             })}
           </div>
-        </div>
 
-        {(() => {
-
-          const chartData = monthDiaries
-            .filter((d) => d.emotion_score)
-            .map((d) => ({ day: new Date(d.created_at).getDate(), score: d.emotion_score }))
-            .sort((a, b) => a.day - b.day);
-
-          if (chartData.length < 2) return null;
-
-          const W = 600;
-          const H = 90;
-          const PL = 28;
-          const PB = 18;
-          const PT = 8;
-
-          const xScale = (day) =>
-            PL + ((day - 1) / (daysInMonth - 1)) * (W - PL - 10);
-
-          const yScale = (score) =>
-            H - PB - ((score - 1) / 4) * (H - PT - PB);
-
-          const pts = chartData.map((d) => ({ ...d, x: xScale(d.day), y: yScale(d.score) }));
-          const polylinePoints = pts.map((p) => `${p.x},${p.y}`).join(' ');
-
-          const areaPath = `M${pts[0].x},${pts[0].y} ${pts.map((p) => `L${p.x},${p.y}`).join(' ')} L${pts[pts.length - 1].x},${H - PB} L${pts[0].x},${H - PB} Z`;
-
-          return (
-            <div className="card" style={{ marginBottom: 20 }}>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12, fontWeight: 500 }}>
-                이번 달 감정 추이
-              </p>
-              <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }}>
-
-                {[1, 2, 3, 4, 5].map((score) => (
-                  <g key={score}>
-                    <line x1={PL} y1={yScale(score)} x2={W - 10} y2={yScale(score)}
-                      stroke="var(--border)" strokeWidth="0.8" strokeDasharray="4,4" />
-                    <text x={PL - 4} y={yScale(score) + 4} textAnchor="end" fontSize="9" fill="var(--text-muted)">{score}</text>
-                  </g>
-                ))}
-
-                <path d={areaPath} fill="var(--primary)" fillOpacity="0.12" />
-
-                <polyline points={polylinePoints} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-
-                {pts.map((p) => (
-                  <g key={p.day}>
-                    <circle cx={p.x} cy={p.y} r="4" fill={emotionColor(p.score)} stroke="var(--surface)" strokeWidth="1.5" />
-                    <text x={p.x} y={H - 2} textAnchor="middle" fontSize="8" fill="var(--text-muted)">{p.day}일</text>
-                  </g>
-                ))}
-              </svg>
-            </div>
-          );
-        })()}
-
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginBottom: 28, flexWrap: 'wrap' }}>
-          {[
-            { color: '#6dc09a', label: '5점 · 매우 좋음' },
-            { color: '#8dcc9e', label: '4점 · 좋음' },
-            { color: '#e0c080', label: '3점 · 보통' },
-            { color: '#e8a070', label: '2점 · 나쁨' },
-            { color: '#e08080', label: '1점 · 매우 나쁨' },
-          ].map((item) => (
-            <div
-              key={item.label}
-              style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-muted)' }}
-            >
-              <div style={{ width: 12, height: 12, borderRadius: 4, background: item.color, flexShrink: 0 }} />
-              {item.label}
-            </div>
-          ))}
-        </div>
-
-        {weatherStats.length > 0 && (
-          <div className="card" style={{ marginBottom: 20 }}>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10, fontWeight: 500 }}>
-              날씨별 평균 감정
-            </p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {weatherStats.map(({ key, Icon, avg, count }) => (
-                <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'var(--bg)', borderRadius: 20, fontSize: 13 }}>
-                  <span style={{ fontSize: 18, display: 'inline-flex' }}><Icon size="1em" /></span>
-                  <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{avg}점</span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>({count}일)</span>
-                </div>
-              ))}
-            </div>
+          <div className="cal-legend">
+            {EMOTIONS.map((e) => (
+              <span key={e}><i style={{ background: EMOTION_COLORS[e] }} />{e}</span>
+            ))}
           </div>
-        )}
 
-        {monthDiaries.length > 0 && (
-          <div className="card" style={{ marginBottom: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: report ? 14 : 0 }}>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>
-                {year}년 {month + 1}월 감정 리포트
-                <button
-                  onClick={() => navigate('/recap')}
-                  style={{ marginLeft: 8, padding: '3px 10px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 12, fontWeight: 600, borderRadius: 999 }}
-                >
-                  감정 결산 카드 보기
-                </button>
-              </p>
-              {!report && (
-                <button
-                  onClick={handleGenerateReport}
-                  disabled={reportLoading}
-                  style={{ padding: '7px 16px', background: 'var(--primary)', color: 'white', fontWeight: 600, fontSize: 13, borderRadius: 10 }}
-                >
-                  {reportLoading ? '분석 중...' : '리포트 생성'}
-                </button>
-              )}
-              {report && (
-                <button
-                  onClick={() => setReport(null)}
-                  style={{ padding: '4px 10px', background: 'transparent', color: 'var(--text-muted)', fontSize: 12, border: '1px solid var(--border)', borderRadius: 8 }}
-                >
-                  닫기
-                </button>
-              )}
-            </div>
+          {(() => {
+            const chartData = monthDiaries
+              .filter((d) => d.emotion_score)
+              .map((d) => ({ day: new Date(d.created_at).getDate(), score: d.emotion_score, color: diaryColor(d) }))
+              .sort((x, y) => x.day - y.day);
+            if (chartData.length < 2) return null;
+            const W = 600;
+            const H = 110;
+            const PL = 28;
+            const PB = 18;
+            const PT = 10;
+            const xScale = (day) => PL + ((day - 1) / (daysInMonth - 1)) * (W - PL - 10);
+            const yScale = (score) => H - PB - ((score - 1) / 4) * (H - PT - PB);
+            const pts = chartData.map((d) => ({ ...d, x: xScale(d.day), y: yScale(d.score) }));
+            const polylinePoints = pts.map((pt) => `${pt.x},${pt.y}`).join(' ');
+            const areaPath = `M${pts[0].x},${pts[0].y} ${pts.map((pt) => `L${pt.x},${pt.y}`).join(' ')} L${pts[pts.length - 1].x},${H - PB} L${pts[0].x},${H - PB} Z`;
+            return (
+              <section className="panel">
+                <h2 className="panel-title">이번 달 감정 점수 흐름</h2>
+                <svg viewBox={`0 0 ${W} ${H}`} className="cal-chart" role="img" aria-label="날짜별 감정 점수 그래프">
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <g key={score}>
+                      <line x1={PL} y1={yScale(score)} x2={W - 10} y2={yScale(score)} stroke="var(--border)" strokeWidth="0.8" strokeDasharray="4,4" />
+                      <text x={PL - 6} y={yScale(score) + 4} textAnchor="end" fontSize="9" fill="var(--text-muted)">{score}</text>
+                    </g>
+                  ))}
+                  <path d={areaPath} fill="var(--primary)" fillOpacity="0.1" />
+                  <polyline points={polylinePoints} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                  {pts.map((pt) => (
+                    <g key={pt.day}>
+                      <circle cx={pt.x} cy={pt.y} r="5" fill={pt.color || 'var(--primary)'} stroke="var(--surface)" strokeWidth="2" />
+                      <text x={pt.x} y={H - 2} textAnchor="middle" fontSize="8" fill="var(--text-muted)">{pt.day}일</text>
+                    </g>
+                  ))}
+                </svg>
+              </section>
+            );
+          })()}
+        </section>
 
-            {report && (
-              <p style={{ fontSize: 14, lineHeight: 1.9, color: 'var(--text)', whiteSpace: 'pre-wrap', padding: '14px 0 0', borderTop: '1px solid var(--border)' }}>
-                {report}
-              </p>
-            )}
-          </div>
-        )}
-
-        {selectedDiary && (
-          <div
-            className="card"
-            style={{ borderLeft: `4px solid ${emotionColor(selectedDiary.emotion_score) || 'var(--primary)'}` }}
-          >
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, gap: 8 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{ fontSize: 18, marginBottom: 4 }}>
-                  {selectedDiary.title}
-                </h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-                  {new Date(selectedDiary.created_at).toLocaleDateString('ko-KR', {
-                    year: 'numeric', month: 'long', day: 'numeric',
-                  })}
-                </p>
-              </div>
-              {selectedDiary.emotion_score && (
-                <span style={{
-                  background: emotionColor(selectedDiary.emotion_score),
-                  color: 'white',
-                  padding: '3px 12px',
-                  borderRadius: 20,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}>
-                  {selectedDiary.emotion_score}점
+        <aside className="cal-side">
+          {selectedDiary ? (
+            <section className="cal-selected">
+              <header style={{ background: emotionBackground(selectedDiary.emotion_tags) }}>
+                <span>
+                  {new Date(selectedDiary.created_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}
+                  {selectedDiary.emotion_score ? ` · ${selectedDiary.emotion_score}점` : ''}
                 </span>
+                <h2>{selectedDiary.title}</h2>
+                {tagsOf(selectedDiary.emotion_tags).length > 0 && <b>{tagsOf(selectedDiary.emotion_tags).join(' · ')}</b>}
+              </header>
+              <div className="cal-selected-body">
+                <p>{selectedDiary.content.length > 200 ? `${selectedDiary.content.slice(0, 200)}...` : selectedDiary.content}</p>
+                <button className="btn-ink" onClick={() => navigate(`/chat?diary_id=${selectedDiary.id}`)}>
+                  <MessageCircle size={16} /> 이 일기로 AI 친구와 대화
+                </button>
+                <button className="btn-soft" onClick={() => navigate('/diary', { state: { openId: selectedDiary.id } })}>
+                  일기 전체 보기
+                </button>
+              </div>
+            </section>
+          ) : (
+            <section className="panel cal-hint">
+              <NotebookPen size={22} />
+              <p>{monthDiaries.length > 0 ? '날짜를 누르면 그날 일기가 여기에 보여요' : '이번 달은 아직 일기가 없어요'}</p>
+              {monthDiaries.length === 0 && <button className="btn-ink" onClick={() => navigate('/diary', { state: { write: true } })}>일기 쓰기</button>}
+            </section>
+          )}
+
+          {monthDiaries.length > 0 && (
+            <section className="panel">
+              <h2 className="panel-title">{month + 1}월 요약</h2>
+              <div className="cal-stats">
+                <div><span>작성한 일기</span><b>{monthDiaries.length}개</b></div>
+                {avgScore && <div><span>평균 감정</span><b>{avgScore}점</b></div>}
+                {topTag && (
+                  <div>
+                    <span>가장 많이 느낀 감정</span>
+                    <b><em style={{ background: EMOTION_COLORS[topTag] || 'var(--primary-light)', color: ON_EMOTION }}>{topTag}</em></b>
+                  </div>
+                )}
+              </div>
+              {tagList.length > 0 && (
+                <>
+                  <div className="week-bar cal-ratio">
+                    {tagList.map(([t, n]) => <i key={t} style={{ flex: n, background: EMOTION_COLORS[t] || 'var(--border)' }} title={`${t} ${n}`} />)}
+                  </div>
+                  <p className="panel-sub">{tagList.map(([t, n]) => `${t} ${n}`).join(' · ')}</p>
+                </>
               )}
-            </div>
+            </section>
+          )}
 
-            {selectedDiary.emotion_tags && (
-              <p style={{ color: 'var(--primary)', fontSize: 13, marginBottom: 12 }}>
-                {selectedDiary.emotion_tags}
-              </p>
-            )}
+          {weatherStats.length > 0 && (
+            <section className="panel">
+              <h2 className="panel-title">날씨별 평균 감정</h2>
+              <div className="cal-weather-list">
+                {weatherStats.map(({ key, Icon, avg, count }) => (
+                  <span key={key}><Icon size={16} /> <b>{avg}점</b> <small>{count}일</small></span>
+                ))}
+              </div>
+            </section>
+          )}
 
-            <p style={{ lineHeight: 1.9, fontSize: 14, color: 'var(--text)', whiteSpace: 'pre-wrap', marginBottom: 16 }}>
-              {selectedDiary.content.length > 200
-                ? selectedDiary.content.slice(0, 200) + '...'
-                : selectedDiary.content}
+          {monthDiaries.length > 0 && (
+            <section className="panel">
+              <h2 className="panel-title"><FileText size={16} /> {month + 1}월 감정 리포트</h2>
+              {report ? (
+                <>
+                  <p className="cal-report">{report}</p>
+                  <button className="btn-soft" onClick={() => setReport(null)}>닫기</button>
+                </>
+              ) : (
+                <>
+                  <p className="panel-sub">이번 달 일기를 AI가 읽고 감정 흐름을 글로 정리해요 (월 1회 무료)</p>
+                  <button className="btn-ink cal-full" onClick={handleGenerateReport} disabled={reportLoading}>
+                    {reportLoading ? '분석 중...' : '리포트 만들기'}
+                  </button>
+                </>
+              )}
+            </section>
+          )}
 
-            </p>
-
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                onClick={() => navigate('/diary', { state: { openId: selectedDiary.id } })}
-                style={{ flex: 1, padding: '10px 0', background: 'var(--primary)', color: 'white', fontWeight: 600, fontSize: 13, borderRadius: 10 }}
-              >
-                일기 페이지에서 전체 보기
-              </button>
-              <button
-                onClick={() => navigate('/chat')}
-                style={{ padding: '10px 16px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontWeight: 600, fontSize: 13, borderRadius: 10 }}
-              >
-                AI와 대화
-              </button>
-            </div>
-          </div>
-        )}
-
+        </aside>
       </div>
     </div>
   );

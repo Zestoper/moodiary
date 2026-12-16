@@ -1,8 +1,9 @@
-.recap-page { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 0 16px 32px; }
-.recap-top { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 0 12px; }
-.recap-back { display: inline-flex; align-items: center; gap: 4px; }
+.recap-page { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px 16px 32px; }
+.recap-top { width: 100%; max-width: 420px; flex-wrap: wrap; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 0 12px; }
+.recap-title { font-size: 26px; font-weight: 800; letter-spacing: -.5px; color: var(--text); }
+.recap-note { width: 100%; max-width: 420px; margin: -4px 0 14px; font-size: 12px; color: var(--text-muted); }
 .recap-tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
-.recap-tabs button { padding: 5px 12px; font-size: 12px; border-radius: 999px; background: none; color: var(--text-muted); }
+.recap-tabs button { padding: 6px 14px; font-size: 13px; border-radius: 999px; background: none; color: var(--text-muted); }
 .recap-tabs button.active { background: var(--primary); color: #fff; font-weight: 600; }
 
 .recap-progress { width: 100%; max-width: 380px; display: flex; gap: 4px; margin-bottom: 10px; }
@@ -13,7 +14,7 @@
 .recap-card {
   width: 100%; aspect-ratio: 9 / 14; border-radius: 24px; padding: 32px 26px;
   color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 10px;
-  box-shadow: 0 18px 40px rgba(80, 40, 20, .25); cursor: pointer; user-select: none;
+  box-shadow: 0 18px 40px rgba(60, 40, 140, .18); cursor: pointer; user-select: none;
   position: relative; overflow: hidden; animation: recap-in .45s cubic-bezier(.2,.8,.2,1);
 }
 .recap-card::after { content: ''; position: absolute; width: 260px; height: 260px; right: -90px; top: -90px; border-radius: 50%; background: rgba(255,255,255,.12); }
@@ -55,3 +56,21 @@
 
 .recap-empty { margin-top: 80px; text-align: center; color: var(--text-muted); display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .recap-empty button { padding: 9px 18px; background: var(--primary); color: #fff; border-radius: 12px; font-weight: 600; }
+
+/* 밝은 감정 색 카드: 진한 남색 글자 (흰 글자는 안 읽힌다) */
+.recap-card.dark { color: #1b1838; }
+.recap-card.dark::after { background: rgba(255,255,255,.22); }
+.recap-card.dark .recap-kicker { opacity: .8; font-weight: 700; }
+.recap-card.dark .recap-bar { background: rgba(27,24,56,.15); }
+.recap-card.dark .recap-bar div { background: rgba(27,24,56,.8); }
+.recap-card.dark .recap-grid { stroke: rgba(27,24,56,.18); }
+.recap-card.dark .recap-line { stroke: #1b1838; }
+.recap-card.dark .recap-dot { fill: #1b1838; }
+.recap-card.dark .recap-axis { fill: rgba(27,24,56,.75); }
+.recap-card.dark .recap-day { background: rgba(255,255,255,.4); }
+.recap-card.dark .recap-pills span { background: rgba(255,255,255,.45); }
+
+/* 넓은 화면은 카드를 조금 크게 */
+@media (min-width: 901px) {
+  .recap-top, .recap-note, .recap-progress, .recap-stage { max-width: 440px; }
+}
