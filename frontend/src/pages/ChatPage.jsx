@@ -2,9 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getChatHistory, clearChatHistory } from '../api/chat';
 import { useToast } from '../context/ToastContext';
-import { BookHeart, Sprout } from 'lucide-react';
+import { ArrowUp, BookHeart, NotebookPen } from 'lucide-react';
+import { getDiaries } from '../api/diary';
+import EmotionChips, { emotionBackground } from '../components/EmotionChips';
+import './ChatPage.css';
 import { PERSONA_ICONS } from '../icons';
-import PageHeader from '../components/PageHeader';
 
 // AI 답장이 떠올린 예전 일기 목록 — 실시간 응답은 배열, 저장된 대화는 JSON 문자열로 온다
 function memoryRefs(msg) {
@@ -26,14 +28,28 @@ export default function ChatPage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const bottomRef = useRef(null);
 
-  const persona = localStorage.getItem('ai_persona') || 'friend';
+  const [persona, setPersona] = useState(() => localStorage.getItem('ai_persona') || 'friend');
+  const [diaries, setDiaries] = useState([]);
   const PERSONA_LABELS  = { friend: '친구', mentor: '선배', counselor: '상담사', cheerleader: '응원단', simsimi: '심심이', realist: '현실러' };
 
   const now = new Date();
   const days = ['일', '월', '화', '수', '목', '금', '토'];
   const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
 
-  useEffect(() => { fetchHistory(); }, []);
+  useEffect(() => { fetchHistory(); }, [diaryId]);
+
+  // 오른쪽 목록 · 위쪽 일기 카드용 (일기마다 대화방이 따로 있다)
+  useEffect(() => {
+    getDiaries().then(setDiaries).catch(() => {});
+  }, []);
+
+  const changePersona = (key) => {
+    setPersona(key);
+    localStorage.setItem('ai_persona', key);
+  };
+
+  const currentDiary = diaryId ? diaries.find((d) => d.id === diaryId) : null;
+  const PersonaIcon = PERSONA_ICONS[persona] || PERSONA_ICONS.friend;
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
 
@@ -156,92 +172,121 @@ export default function ChatPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
-
-      <div style={{ maxWidth: 760, width: '100%', margin: '0 auto', padding: '36px 32px 0', boxSizing: 'border-box' }} className="mobile-pad">
-        <PageHeader title="AI 친구" sub={`${today} · ${PERSONA_LABELS[persona]}`}>
-          {messages.length > 0 && !confirmClear && (
-            <button onClick={() => setConfirmClear(true)} className="btn-icon" style={{ fontSize: 12 }}>
-              대화 초기화
-            </button>
-          )}
-          {confirmClear && (
-            <>
-              <button onClick={handleClear} className="btn-danger" style={{ padding: '5px 10px', fontSize: 12 }}>삭제</button>
-              <button onClick={() => setConfirmClear(false)} className="btn-icon" style={{ fontSize: 12, padding: '5px 10px' }}>취소</button>
-            </>
-          )}
-        </PageHeader>
-      </div>
-
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px 16px', maxWidth: 640, width: '100%', margin: '0 auto' }}>
-        {messages.length === 0 && (
-          <div style={{ textAlign: 'center', color: 'var(--text-muted)', paddingTop: 60 }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}><Sprout size="1em" strokeWidth={1.75} style={{ color: 'var(--primary)' }} /></div>
-            <p>AI 친구에게 오늘 하루를 이야기해봐요</p>
+    <div className="chat-page">
+      <section className="chat-col">
+        <header className="chat-head">
+          <span className="chat-avatar"><PersonaIcon size={22} strokeWidth={1.8} /></span>
+          <div className="chat-head-text">
+            <h1>{PERSONA_LABELS[persona]}</h1>
+            <p>{currentDiary ? `${currentDiary.title} 일기에 대해 이야기해요` : `${today} · 지난 일기를 기억하고 이야기해요`}</p>
           </div>
+          <div className="chat-head-actions">
+            {messages.length > 0 && !confirmClear && (
+              <button onClick={() => setConfirmClear(true)} className="btn-soft">대화 초기화</button>
+            )}
+            {confirmClear && (
+              <>
+                <button onClick={handleClear} className="chat-danger">삭제</button>
+                <button onClick={() => setConfirmClear(false)} className="btn-soft">취소</button>
+              </>
+            )}
+          </div>
+        </header>
+
+        <div className="chat-personas" role="group" aria-label="AI 친구 말투">
+          {Object.entries(PERSONA_LABELS).map(([key, label]) => (
+            <button key={key} className={persona === key ? 'on' : ''} aria-pressed={persona === key} onClick={() => changePersona(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {currentDiary && (
+          <article className="chat-diary">
+            <div className="chat-diary-top">
+              <span>이 일기에 대한 대화방 · {new Date(currentDiary.created_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</span>
+              {currentDiary.emotion_score && <b>{currentDiary.emotion_score}점</b>}
+            </div>
+            <b className="chat-diary-title">{currentDiary.title}</b>
+            <p>{currentDiary.content}</p>
+            <EmotionChips tags={currentDiary.emotion_tags} size="sm" />
+          </article>
         )}
 
-        {messages.map((msg) => (
-          <div key={msg.id}>
-          {msg.role === 'assistant' && memoryRefs(msg).length > 0 && (
-            <div className="memory-chips" title="AI 친구가 예전 일기에서 떠올린 기억">
-              <BookHeart size={13} strokeWidth={2} />
-              <span>기억하고 있어요</span>
-              {memoryRefs(msg).map((r) => (
-                <span key={r.diary_id} className="memory-chip">{r.when} · {r.title}</span>
-              ))}
+        <div className="chat-messages">
+          {messages.length === 0 && (
+            <div className="chat-empty">
+              <span className="chat-avatar big"><PersonaIcon size={30} strokeWidth={1.6} /></span>
+              <p>{currentDiary ? '이 일기를 쓰면서 든 생각을 이야기해 보세요' : 'AI 친구에게 오늘 하루를 이야기해 보세요'}</p>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start', marginBottom: 16 }}>
-            {msg.role === 'assistant' && (
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 8, flexShrink: 0, fontSize: 18 }}>
-                {(() => { const P = PERSONA_ICONS[persona] || PERSONA_ICONS.friend; return <P size="1em" strokeWidth={1.75} />; })()}
-              </div>
-            )}
-            <div style={{
-              maxWidth: '72%',
-              padding: '12px 16px',
-              borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-              background: msg.role === 'user' ? 'var(--primary)' : 'var(--surface)',
-              color: msg.role === 'user' ? 'white' : 'var(--text)',
-              boxShadow: 'var(--shadow)',
-              fontSize: 14,
-              lineHeight: 1.7,
-              whiteSpace: 'pre-wrap',
-            }}>
-              {msg.content}
 
-              {msg.role === 'assistant' && msg.content === '' && (
-                <span style={{ display: 'inline-block', width: 8, height: 14, background: 'var(--primary)', borderRadius: 2, animation: 'blink 1s step-end infinite', verticalAlign: 'middle' }} />
+          {messages.map((msg) => (
+            <div key={msg.id} className={`chat-row ${msg.role}`}>
+              {msg.role === 'assistant' && memoryRefs(msg).length > 0 && (
+                <div className="memory-chips" title="AI 친구가 예전 일기에서 떠올린 기억">
+                  <BookHeart size={13} strokeWidth={2} />
+                  <span>떠올린 기억</span>
+                  {memoryRefs(msg).map((r) => (
+                    <span key={r.diary_id} className="memory-chip">{r.when} · {r.title}</span>
+                  ))}
+                </div>
               )}
+              <div className="chat-bubble-row">
+                {msg.role === 'assistant' && <span className="chat-avatar"><PersonaIcon size={18} strokeWidth={1.8} /></span>}
+                <div className="chat-bubble">
+                  {msg.content}
+                  {msg.role === 'assistant' && msg.content === '' && <span className="chat-typing" />}
+                </div>
+              </div>
             </div>
-          </div>
-          </div>
-        ))}
-
-        <div ref={bottomRef} />
-      </div>
-
-      <div className="chat-input-bar" style={{ padding: '16px 24px', background: 'var(--surface)', borderTop: '1px solid var(--border)' }}>
-        <div style={{ maxWidth: 640, margin: '0 auto', display: 'flex', gap: 10 }}>
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="메시지를 입력하세요 (Enter 전송 / Shift+Enter 줄바꿈)"
-            rows={2}
-            style={{ flex: 1, resize: 'none', fontSize: 14, padding: '12px 16px' }}
-          />
-          <button
-            onClick={handleSend}
-            disabled={loading}
-            style={{ padding: '0 22px', background: 'var(--primary)', color: 'white', fontWeight: 600, fontSize: 15, borderRadius: 14, flexShrink: 0 }}
-          >
-            전송
-          </button>
+          ))}
+          <div ref={bottomRef} />
         </div>
-      </div>
+
+        <div className="chat-input-bar">
+          <div className="chat-input">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={`${PERSONA_LABELS[persona]}에게 이야기하기`}
+              title="Enter 전송 · Shift+Enter 줄바꿈"
+              rows={1}
+              aria-label="메시지"
+            />
+            <button onClick={handleSend} disabled={loading || !input.trim()} aria-label="보내기">
+              <ArrowUp size={18} strokeWidth={2.4} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside className="chat-side">
+        <button className="btn-ink chat-write" onClick={() => navigate('/diary', { state: { write: true } })}>
+          <NotebookPen size={16} /> 오늘 일기 쓰기
+        </button>
+        <section className="panel">
+          <h2 className="panel-title">대화방</h2>
+          <p className="panel-sub chat-side-sub">일기마다 대화방이 따로 있어요</p>
+          <ul className="chat-rooms">
+            <li>
+              <button className={!diaryId ? 'on' : ''} onClick={() => navigate('/chat')}>
+                <i className="chat-room-dot all" />
+                <span><b>자유 대화</b><small>특정 일기 없이 이야기해요</small></span>
+              </button>
+            </li>
+            {diaries.slice(0, 8).map((d) => (
+              <li key={d.id}>
+                <button className={diaryId === d.id ? 'on' : ''} onClick={() => navigate(`/chat?diary_id=${d.id}`)}>
+                  <i className="chat-room-dot" style={{ background: emotionBackground(d.emotion_tags, 180) }} />
+                  <span><b>{d.title}</b><small>{new Date(d.created_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </aside>
     </div>
   );
 }

@@ -198,3 +198,74 @@
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+/* ── 감정 칩 (EmotionChips) ── */
+.emo-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.emo-chip {
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.emo-chips-sm .emo-chip {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.emo-chips-md .emo-chip {
+  padding: 4px 11px;
+  font-size: 12px;
+}
+
+/* ── 공통 버튼 모양 ── */
+.btn-ink {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.btn-soft {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 20px;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
