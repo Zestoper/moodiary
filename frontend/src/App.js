@@ -13,6 +13,7 @@ import ProfilePage from './pages/ProfilePage';
 import OnboardingPage from './pages/OnboardingPage';
 import PaymentPage from './pages/PaymentPage';
 import AdminPage from './pages/AdminPage';
+import AppLayout from './components/AppLayout';
 import './App.css';
 
 function App() {
@@ -25,15 +26,18 @@ function App() {
             <Routes>
               <Route path="/login"    element={<LoginPage />} />
               <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
-              <Route path="/diary"    element={<DiaryPage />} />
-              <Route path="/chat"     element={<ChatPage />} />
-              <Route path="/calendar" element={<CalendarPage />} />
-              <Route path="/recap"    element={<RecapPage />} />
-              <Route path="/consult"  element={<ConsultPage />} />
-              <Route path="/profile"    element={<ProfilePage />} />
+              {/* 로그인한 뒤 화면: 왼쪽 메뉴 · 아래 탭이 있는 공통 틀 */}
+              <Route element={<AppLayout />}>
+                <Route path="/diary"    element={<DiaryPage />} />
+                <Route path="/chat"     element={<ChatPage />} />
+                <Route path="/calendar" element={<CalendarPage />} />
+                <Route path="/recap"    element={<RecapPage />} />
+                <Route path="/consult"  element={<ConsultPage />} />
+                <Route path="/profile"  element={<ProfilePage />} />
+                <Route path="/payment"  element={<PaymentPage />} />
+                <Route path="/admin"    element={<AdminPage />} />
+              </Route>
               <Route path="/onboarding" element={<OnboardingPage />} />
-              <Route path="/payment"    element={<PaymentPage />} />
-              <Route path="/admin"      element={<AdminPage />} />
               <Route path="*"         element={<Navigate to="/login" />} />
             </Routes>
           </BrowserRouter>

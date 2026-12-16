@@ -74,7 +74,7 @@ export default function OnboardingPage() {
 
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}><Sprout size="1em" strokeWidth={1.75} style={{ color: 'var(--primary)' }} /></div>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, color: 'var(--primary)', marginBottom: 8 }}>
+          <h2 style={{ fontSize: 22, color: 'var(--primary)', marginBottom: 8 }}>
             나에 대해 알려주세요
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: 14, lineHeight: 1.7 }}>

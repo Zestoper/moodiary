@@ -1,19 +1,35 @@
-@import url('https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap');
 
 :root {
-  --bg: #fdf6ee;
+  /* 밝은 모드 (기본) — 연보라 흰 바탕 · 포인트 보라 */
+  --bg: #f6f4fb;
   --surface: #ffffff;
-  --primary: #d4845a;
-  --primary-light: #f0c4a8;
-  --primary-dark: #b5633d;
-  --text: #3d2b1f;
-  --text-muted: #9e7d6a;
-  --border: #ead9cc;
-  --shadow: 0 2px 16px rgba(180, 120, 80, 0.10);
-  --radius: 16px;
-  --error: #e07070;
+  --sidebar: #fbfafe;
+  --primary: #6d5bd0;
+  --primary-light: #eeeafd;
+  --primary-dark: #5a48bd;
+  --ink: #1b1838;          /* 진한 큰 버튼 */
+  --on-ink: #ffffff;
+  --text: #1b1838;
+  --text-muted: #625c7a;
+  --border: #e4dff0;
+  --shadow: 0 2px 14px rgba(60, 40, 140, 0.06);
+  --radius: 18px;
+  --error: #d93b3b;
   --error-bg: #fde8e8;
-  --success: #82c9a0;
+  --success: #188038;
+
+  /* 감정 10가지 색 (constants/emotions.js 와 같은 값) */
+  --emo-joy: #ffc93c;
+  --emo-flutter: #ff8db4;
+  --emo-thanks: #6fd6a0;
+  --emo-calm: #7ec3ff;
+  --emo-hope: #b8e35a;
+  --emo-sad: #5c7cfa;
+  --emo-lonely: #a98bff;
+  --emo-anxious: #ff9b52;
+  --emo-angry: #ff5d5d;
+  --emo-down: #8a93a6;
 }
 
 *, *::before, *::after {
@@ -104,45 +120,46 @@ button:disabled {
 
 .bottom-nav { display: none; }
 
-@media (max-width: 640px) {
-  .desktop-only { display: none !important; }
-  .mobile-only  { display: flex !important; }
-
+/* 좁은 화면(900px 이하): 왼쪽 메뉴 대신 아래 탭 */
+@media (max-width: 900px) {
   .bottom-nav {
     display: flex;
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    height: 60px;
+    height: 64px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--border);
     z-index: 200;
     justify-content: space-around;
     align-items: center;
-    box-shadow: 0 -2px 12px rgba(180, 120, 80, 0.08);
   }
 
   .bottom-nav-item {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 6px 12px;
+    gap: 3px;
+    padding: 6px 0;
     border-radius: 10px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
+    text-decoration: none;
     color: var(--text-muted);
-    font-size: 10px;
-    font-family: 'Noto Sans KR', sans-serif;
-    min-width: 48px;
+    font-size: 11px;
+    font-weight: 500;
     transition: color 0.15s;
   }
-  .bottom-nav-item.active { color: var(--primary); }
-  .bottom-nav-item-icon { font-size: 20px; line-height: 1; }
+  .bottom-nav-item.active { color: var(--primary); font-weight: 700; }
+  .bottom-nav-item-icon { font-size: 22px; line-height: 1; }
 
-  .page-body { padding-bottom: 72px !important; }
+  .page-body { padding-bottom: 88px !important; }
+}
+
+@media (max-width: 640px) {
+  .desktop-only { display: none !important; }
+  .mobile-only  { display: flex !important; }
 
   .mobile-pad {
     padding-left: 16px !important;
@@ -218,8 +235,8 @@ button:disabled {
 .btn-primary {
   width: 100%;
   padding: 14px 0;
-  background: var(--primary);
-  color: white;
+  background: var(--ink);
+  color: var(--on-ink) !important;
   font-weight: 600;
   font-size: 15px;
   border-radius: 14px;
@@ -294,18 +311,21 @@ button:disabled {
 }
 
 [data-theme="dark"] {
-  --bg: #1a1210;
-  --surface: #261a14;
-  --primary: #d4845a;
-  --primary-light: #3d2015;
-  --primary-dark: #e09070;
-  --text: #ede0d4;
-  --text-muted: #9e7d6a;
-  --border: #3d2b22;
+  --bg: #121020;
+  --surface: #1c1a2e;
+  --sidebar: #17152a;
+  --primary: #7c6bea;
+  --primary-light: #2c2650;
+  --primary-dark: #c9bfff;
+  --ink: #ecEAF6;
+  --on-ink: #1b1838;
+  --text: #eceaf6;
+  --text-muted: #a6a1be;
+  --border: #2e2a45;
   --shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
-  --error: #e08080;
-  --error-bg: #3d1a1a;
-  --success: #6dc09a;
+  --error: #ff7b7b;
+  --error-bg: #3d1a24;
+  --success: #6dd49a;
 }
 
 /* lucide 아이콘이 글자와 같은 높이에 오도록 정렬 */

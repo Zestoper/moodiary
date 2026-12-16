@@ -1,17 +1,8 @@
 import { useState, useEffect, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { getPackages, verifyPayment, getPaymentHistory } from '../api/payment';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import BottomNav from '../components/BottomNav';
 
-const NAV_ITEMS = [
-  { label: '일기', path: '/diary' },
-  { label: '캘린더', path: '/calendar' },
-  { label: '채팅', path: '/chat' },
-  { label: '상담', path: '/consult' },
-  { label: '프로필', path: '/profile' },
-];
 
 const FREE_QUOTA_INFO = [
   { feature: '맞춤 솔루션', limit: '월 3회' },
@@ -20,7 +11,6 @@ const FREE_QUOTA_INFO = [
 ];
 
 export default function PaymentPage() {
-  const navigate = useNavigate();
   const { user, refreshUser } = useContext(AuthContext);
   const { addToast } = useToast();
 
@@ -116,34 +106,9 @@ export default function PaymentPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
 
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 100,
-        background: 'var(--surface)', borderBottom: '1px solid var(--border)',
-        padding: '0 24px', display: 'flex', alignItems: 'center', gap: 8, height: 56,
-      }}>
-        <button onClick={() => navigate('/diary')}
-          style={{ fontFamily: 'Nanum Myeongjo, serif', fontWeight: 700, color: 'var(--primary)', fontSize: 17, marginRight: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-          Moodiary
-        </button>
-        <div className="desktop-only" style={{ gap: 4 }}>
-          {NAV_ITEMS.map(({ label, path }) => (
-            <button key={path} onClick={() => navigate(path)}
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--text-muted)', fontSize: 14, padding: '6px 10px', borderRadius: 8,
-              }}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600 }}>
-          보유 크레딧: {user?.credits ?? 0}개
-        </span>
-      </nav>
 
-      <div className="page-body" style={{ maxWidth: 640, margin: '0 auto', padding: '32px 16px' }}>
-        <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', color: 'var(--primary)', marginBottom: 6 }}>
+      <div className="page-body mobile-pad" style={{ maxWidth: 880, margin: '0 auto', padding: '36px 32px' }}>
+        <h2 style={{ color: 'var(--primary)', marginBottom: 6 }}>
           크레딧 충전
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 28 }}>
@@ -238,7 +203,6 @@ export default function PaymentPage() {
           </div>
         )}
       </div>
-      <BottomNav />
     </div>
   );
 }

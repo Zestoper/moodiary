@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
 import { getMe } from '../api/auth';
 import { getDiaries } from '../api/diary';
 import api from '../api/axios';
-import BottomNav from '../components/BottomNav';
-import { ArrowLeft, Moon, Pencil, Sun } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { HOBBY_ICONS, avatarIcon, AVATAR_ICONS } from '../icons';
+import PageHeader from '../components/PageHeader';
 
 const AVATARS = Object.keys(AVATAR_ICONS).slice(0, 12);
 
@@ -34,7 +33,6 @@ const CATEGORIES = [
 export default function ProfilePage() {
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const { addToast } = useToast();
 
   const [user, setUser] = useState(null);
@@ -227,20 +225,9 @@ export default function ProfilePage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
 
-      <nav className="nav-top">
-        <button onClick={() => navigate('/diary')} className="btn-ghost">
-         <ArrowLeft size="1em" /> 일기로
-        </button>
-        <div style={{ flex: 1 }}>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, color: 'var(--primary)' }}>프로필</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{today}</p>
-        </div>
-        <button onClick={toggleTheme} className="btn-icon">
-          {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
-        </button>
-      </nav>
 
-      <div className="page-body mobile-pad" style={{ maxWidth: 600, margin: '0 auto', padding: '32px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="page-body mobile-pad" style={{ maxWidth: 880, margin: '0 auto', padding: '36px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <PageHeader title="프로필" sub={today} />
 
         <div className="card">
 
@@ -289,7 +276,7 @@ export default function ProfilePage() {
               )}
             </div>
             <div>
-              <p style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
+              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
                 {user.username}
               </p>
               <p style={{ color: 'var(--text-muted)', fontSize: 13, wordBreak: 'break-all' }}>{user.email}</p>
@@ -328,14 +315,14 @@ export default function ProfilePage() {
         </div>
 
         <div className="card">
-          <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, marginBottom: 16, color: 'var(--text)' }}>
+          <h3 style={{ fontSize: 17, marginBottom: 16, color: 'var(--text)' }}>
             나의 기록
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
 
             <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>총 일기</p>
-              <p style={{ fontSize: 28, fontWeight: 700, color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
+              <p style={{ fontSize: 28, fontWeight: 700, color: 'var(--primary)', }}>
                 {diaries.length}
               </p>
               <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>개</p>
@@ -343,7 +330,7 @@ export default function ProfilePage() {
 
             <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>연속 작성</p>
-              <p style={{ fontSize: 28, fontWeight: 700, color: streak > 0 ? '#82c9a0' : 'var(--text-muted)', fontFamily: 'Nanum Myeongjo, serif' }}>
+              <p style={{ fontSize: 28, fontWeight: 700, color: streak > 0 ? '#82c9a0' : 'var(--text-muted)', }}>
                 {streak}
               </p>
               <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -354,7 +341,7 @@ export default function ProfilePage() {
             {avgScore && (
               <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>평균 감정</p>
-                <p style={{ fontSize: 28, fontWeight: 700, color: emotionColor(Math.round(Number(avgScore))), fontFamily: 'Nanum Myeongjo, serif' }}>
+                <p style={{ fontSize: 28, fontWeight: 700, color: emotionColor(Math.round(Number(avgScore))), }}>
                   {avgScore}
                 </p>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>점</p>
@@ -364,7 +351,7 @@ export default function ProfilePage() {
             {topTag && (
               <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '16px', textAlign: 'center' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>대표 감정</p>
-                <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
+                <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--primary)', }}>
                   {topTag}
                 </p>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tagCount[topTag]}회</p>
@@ -376,7 +363,7 @@ export default function ProfilePage() {
 
         {diaries.length > 0 && (
           <div className="card">
-            <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, marginBottom: 4, color: 'var(--text)' }}>
+            <h3 style={{ fontSize: 17, marginBottom: 4, color: 'var(--text)' }}>
               나의 감정 잔디
             </h3>
             <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 14 }}>최근 13주 일기 작성 기록</p>
@@ -423,7 +410,7 @@ export default function ProfilePage() {
 
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: editingPrefs ? 16 : 0 }}>
-            <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, color: 'var(--text)' }}>관심사</h3>
+            <h3 style={{ fontSize: 17, color: 'var(--text)' }}>관심사</h3>
             {!editingPrefs && (
               <button onClick={() => setEditingPrefs(true)} className="btn-secondary" style={{ padding: '6px 14px', fontSize: 13, borderRadius: 10 }}>
                <Pencil size="1em" /> 수정
@@ -545,7 +532,6 @@ export default function ProfilePage() {
         </button>
 
       </div>
-      <BottomNav />
     </div>
   );
 }

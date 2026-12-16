@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getChatHistory, clearChatHistory } from '../api/chat';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
-import { ArrowLeft, BookHeart, Moon, Sprout, Sun } from 'lucide-react';
+import { BookHeart, Sprout } from 'lucide-react';
 import { PERSONA_ICONS } from '../icons';
+import PageHeader from '../components/PageHeader';
 
 // AI 답장이 떠올린 예전 일기 목록 — 실시간 응답은 배열, 저장된 대화는 JSON 문자열로 온다
 function memoryRefs(msg) {
@@ -19,8 +19,6 @@ export default function ChatPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const diaryId = searchParams.get('diary_id') ? Number(searchParams.get('diary_id')) : null;
-
-  const { isDark, toggleTheme } = useTheme();
   const { addToast } = useToast();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -160,13 +158,8 @@ export default function ChatPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
 
-      <nav className="nav-top">
-        <button onClick={() => navigate('/diary')} className="btn-ghost"><ArrowLeft size="1em" /> 일기로</button>
-        <div style={{ flex: 1 }}>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, color: 'var(--primary)' }}>AI 친구</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{today} · {PERSONA_LABELS[persona]}</p>
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div style={{ maxWidth: 760, width: '100%', margin: '0 auto', padding: '36px 32px 0', boxSizing: 'border-box' }} className="mobile-pad">
+        <PageHeader title="AI 친구" sub={`${today} · ${PERSONA_LABELS[persona]}`}>
           {messages.length > 0 && !confirmClear && (
             <button onClick={() => setConfirmClear(true)} className="btn-icon" style={{ fontSize: 12 }}>
               대화 초기화
@@ -178,11 +171,8 @@ export default function ChatPage() {
               <button onClick={() => setConfirmClear(false)} className="btn-icon" style={{ fontSize: 12, padding: '5px 10px' }}>취소</button>
             </>
           )}
-          <button onClick={toggleTheme} className="btn-icon">
-            {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
-          </button>
-        </div>
-      </nav>
+        </PageHeader>
+      </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '24px 16px', maxWidth: 640, width: '100%', margin: '0 auto' }}>
         {messages.length === 0 && (
@@ -233,7 +223,7 @@ export default function ChatPage() {
         <div ref={bottomRef} />
       </div>
 
-      <div style={{ padding: '16px 24px', background: 'var(--surface)', borderTop: '1px solid var(--border)' }}>
+      <div className="chat-input-bar" style={{ padding: '16px 24px', background: 'var(--surface)', borderTop: '1px solid var(--border)' }}>
         <div style={{ maxWidth: 640, margin: '0 auto', display: 'flex', gap: 10 }}>
           <textarea
             value={input}

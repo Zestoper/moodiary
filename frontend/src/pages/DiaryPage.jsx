@@ -5,10 +5,9 @@ import { getDiaries, createDiary, updateDiary, deleteDiary, getSolution } from '
 import { PERSONA_CONFIRM } from '../constants/persona';
 import { getMe } from '../api/auth';
 import { getMusicRecommendation } from '../api/music';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
-import BottomNav from '../components/BottomNav';
-import { ArrowLeft, FileText, Leaf, MessageSquare, Mic, Moon, Music, NotebookPen, Pencil, Search, Sun } from 'lucide-react';
+import { ArrowLeft, FileText, MessageSquare, Mic, Music, NotebookPen, Pencil, Search } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import { PERSONA_ICONS, weatherIcon } from '../icons';
 
 const WMO = {
@@ -32,18 +31,11 @@ const AI_PERSONAS = [
   { key: 'realist',    name: '현실러', desc: '팩트로 직격' },
 ];
 
-const NAV_STYLE = {
-  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-  padding: '12px 16px', background: 'var(--surface)',
-  borderBottom: '1px solid var(--border)', marginBottom: 0,
-  position: 'sticky', top: 0, zIndex: 100,
-};
 
 export default function DiaryPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user, refreshUser } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
+  const { refreshUser } = useAuth();
   const { addToast } = useToast();
 
   const [diaries, setDiaries] = useState([]);
@@ -316,7 +308,7 @@ export default function DiaryPage() {
   <title>${escapeHtml(diary.title)}</title>
   <link href="https:
   <style>
-    body { font-family: 'Nanum Myeongjo', serif; max-width: 580px; margin: 60px auto; color: #2d2016; line-height: 1.9; }
+    body {  max-width: 580px; margin: 60px auto; color: #2d2016; line-height: 1.9; }
     h1 { font-size: 26px; border-bottom: 1px solid #e0d0c0; padding-bottom: 12px; margin-bottom: 6px; }
     .meta { color: #999; font-size: 13px; margin-bottom: 28px; }
     .content { font-size: 16px; white-space: pre-wrap; }
@@ -352,43 +344,9 @@ export default function DiaryPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-      {/* ── 네비게이션 ── */}
-      <nav style={NAV_STYLE}>
-        <div>
-          <h1
-            onClick={() => { setSelected(null); setShowForm(false); stopListening(); setWeatherInfo(null); }}
-            style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, color: 'var(--primary)', cursor: 'pointer' }}
-          >
-           <Leaf size="1em" /> Moodiary
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>
-            {username ? `안녕, ${username}님` : '안녕하세요'} · {today}
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {/* 데스크탑 전용 메뉴 */}
-          <div className="desktop-only" style={{ gap: 6, alignItems: 'center' }}>
-            <button onClick={() => navigate('/calendar')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>캘린더</button>
-            <button onClick={() => navigate('/recap')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>감정 결산</button>
-            <button onClick={() => navigate('/chat')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>AI 채팅</button>
-            <button onClick={() => navigate('/consult')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>연애 상담</button>
-            <button onClick={() => navigate('/profile')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>프로필</button>
-            <button onClick={() => navigate('/payment')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>
-              크레딧 {user?.credits ?? 0}개
-            </button>
-            {user?.is_admin && (
-              <button onClick={() => navigate('/admin')} style={{ padding: '7px 14px', background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: 13 }}>관리자</button>
-            )}
-          </div>
-          {/* 모바일에서도 표시 */}
-          <button onClick={toggleTheme} style={{ padding: '7px 10px', background: 'transparent', color: 'var(--text-muted)', fontSize: 16, border: '1px solid var(--border)', borderRadius: 10 }}>
-            {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
-          </button>
-          <button onClick={logout} style={{ padding: '7px 14px', background: 'transparent', color: 'var(--text-muted)', fontSize: 13 }}>로그아웃</button>
-        </div>
-      </nav>
 
-      <div className="page-body mobile-pad" style={{ maxWidth: 720, margin: '0 auto', padding: '32px 24px' }}>
+      <div className="page-body mobile-pad" style={{ maxWidth: 880, margin: '0 auto', padding: '36px 32px' }}>
+        {!selected && <PageHeader title={username ? `안녕하세요 ${username}님` : '안녕하세요'} sub={today} />}
         {selected ? (
           /* ── 일기 상세 보기 / 수정 ── */
           <div>
@@ -399,7 +357,7 @@ export default function DiaryPage() {
             {isEditing ? (
               /* ── 수정 폼 ── */
               <form onSubmit={handleEditSave} className="card" style={{ cursor: 'default' }}>
-                <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', marginBottom: 16 }}>일기 수정</h3>
+                <h3 style={{ marginBottom: 16 }}>일기 수정</h3>
                 <input
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
@@ -442,7 +400,7 @@ export default function DiaryPage() {
               /* ── 상세 보기 ── */
               <>
                 <div className="card" style={{ cursor: 'default' }}>
-                  <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, marginBottom: 8 }}>{selected.title}</h2>
+                  <h2 style={{ fontSize: 22, marginBottom: 8 }}>{selected.title}</h2>
                   <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
                     {new Date(selected.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
                   </p>
@@ -598,7 +556,7 @@ export default function DiaryPage() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 24, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <h2 style={{ fontSize: 24, display: 'flex', alignItems: 'center', gap: 10 }}>
                 나의 일기
                 {diaries.length > 0 && (
                   <span style={{ fontSize: 13, background: 'var(--primary-light)', color: 'var(--primary-dark)', padding: '2px 10px', borderRadius: 20, fontWeight: 600, fontFamily: 'Noto Sans KR, sans-serif' }}>
@@ -656,7 +614,7 @@ export default function DiaryPage() {
                 )}
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 8 }}>
-                  <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', flex: 1, minWidth: 0 }}>오늘 하루를 기록해요</h3>
+                  <h3 style={{ flex: 1, minWidth: 0 }}>오늘 하루를 기록해요</h3>
                   {weatherInfo && (
                     <span style={{ fontSize: 13, color: 'var(--text-muted)', background: 'var(--bg)', padding: '4px 10px', borderRadius: 20, border: '1px solid var(--border)', flexShrink: 0, whiteSpace: 'nowrap' }}>
                       {(() => { const W = weatherIcon(weatherInfo.code); return <W size="1em" />; })()} {weatherInfo.text} {weatherInfo.temperature}°C
@@ -711,7 +669,7 @@ export default function DiaryPage() {
                     onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'var(--shadow)'; }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                      <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 17, marginBottom: 4, flex: 1, minWidth: 0 }}>{diary.title}</h3>
+                      <h3 style={{ fontSize: 17, marginBottom: 4, flex: 1, minWidth: 0 }}>{diary.title}</h3>
                       {diary.emotion_score && (
                         <span style={{ background: emotionColor(diary.emotion_score), color: 'white', padding: '2px 10px', borderRadius: 20, fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0 }}>
                           {diary.emotion_score}점
@@ -731,7 +689,6 @@ export default function DiaryPage() {
           </div>
         )}
       </div>
-      <BottomNav />
     </div>
   );
 }

@@ -22,10 +22,10 @@
 @keyframes recap-pulse { 50% { opacity: .5; } }
 
 .recap-kicker { font-size: 12px; letter-spacing: .12em; opacity: .85; font-weight: 500; }
-.recap-big { font-family: 'Nanum Myeongjo', serif; font-size: 30px; line-height: 1.35; font-weight: 800; }
-.recap-huge { font-family: 'Nanum Myeongjo', serif; font-size: 64px; line-height: 1.1; font-weight: 800; }
+.recap-big {  font-size: 30px; line-height: 1.35; font-weight: 800; }
+.recap-huge {  font-size: 64px; line-height: 1.1; font-weight: 800; }
 .recap-sub { font-size: 15px; opacity: .92; }
-.recap-quote { font-family: 'Nanum Myeongjo', serif; font-size: 23px; line-height: 1.6; font-weight: 700; }
+.recap-quote {  font-size: 23px; line-height: 1.6; font-weight: 700; }
 .recap-brand { position: absolute; bottom: 22px; left: 26px; font-size: 13px; opacity: .75; letter-spacing: .08em; }
 
 .recap-bars { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -40,7 +40,7 @@
 .recap-axis { fill: rgba(255,255,255,.8); font-size: 10px; }
 
 .recap-day { display: flex; flex-direction: column; gap: 4px; background: rgba(255,255,255,.16); border-radius: 16px; padding: 16px; margin-top: 8px; }
-.recap-day b { font-size: 19px; font-family: 'Nanum Myeongjo', serif; }
+.recap-day b { font-size: 19px;  }
 .recap-day-label { font-size: 12px; opacity: .85; }
 
 .recap-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

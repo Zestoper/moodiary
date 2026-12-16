@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAdminStats, getAdminUsers, getAdminAiUsage, getAdminPayments, grantCredits } from '../api/admin';
 import { useToast } from '../context/ToastContext';
-import BottomNav from '../components/BottomNav';
 
 const TABS = ['대시보드', '유저 목록', 'AI 사용량', '결제 내역'];
 
@@ -108,7 +107,7 @@ export default function AdminPage() {
         padding: '0 24px', display: 'flex', alignItems: 'center', height: 56,
       }}>
         <button onClick={() => navigate('/diary')}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif', fontWeight: 700, fontSize: 17, marginRight: 20 }}>
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', fontWeight: 700, fontSize: 17, marginRight: 20 }}>
           Moodiary
         </button>
         <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>관리자 페이지</span>
@@ -270,7 +269,6 @@ export default function AdminPage() {
           </div>
         )}
       </div>
-      <BottomNav />
     </div>
   );
 }

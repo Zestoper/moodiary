@@ -2,17 +2,15 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDiaries } from '../api/diary';
 import { getMonthlyReport } from '../api/report';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
-import BottomNav from '../components/BottomNav';
-import { ArrowLeft, ArrowRight, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { weatherIcon } from '../icons';
+import PageHeader from '../components/PageHeader';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export default function CalendarPage() {
   const navigate = useNavigate();
-  const { isDark, toggleTheme } = useTheme();
   const { addToast } = useToast();
 
   const todayDate = new Date();
@@ -155,29 +153,11 @@ export default function CalendarPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
 
-      <nav className="nav-top">
-        <button
-          onClick={() => navigate('/diary')}
-          className="btn-ghost"
-        >
-         <ArrowLeft size="1em" /> 일기로
-        </button>
-        <div style={{ flex: 1 }}>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, color: 'var(--primary)' }}>
-            감정 캘린더
-          </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{todayStr}</p>
-        </div>
-        <button
-          onClick={toggleTheme}
-          className="btn-icon"
-          title={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-        >
-          {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
-        </button>
-      </nav>
 
-      <div className="page-body mobile-pad" style={{ maxWidth: 720, margin: '0 auto', padding: '32px 24px' }}>
+      <div className="page-body mobile-pad" style={{ maxWidth: 960, margin: '0 auto', padding: '36px 32px' }}>
+        <PageHeader title="감정 캘린더" sub={todayStr}>
+          <button className="btn-secondary" onClick={() => navigate('/recap')}>감정 결산 보기</button>
+        </PageHeader>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <button
@@ -186,7 +166,7 @@ export default function CalendarPage() {
           >
            <ArrowLeft size="1em" />
           </button>
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 22, color: 'var(--text)' }}>
+          <h2 style={{ fontSize: 22, color: 'var(--text)' }}>
             {year}년 {month + 1}월
           </h2>
           <button
@@ -202,7 +182,7 @@ export default function CalendarPage() {
 
             <div className="card" style={{ padding: '12px 20px', flex: 1, minWidth: 100, textAlign: 'center' }}>
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>작성한 일기</p>
-              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
+              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--primary)', }}>
                 {monthDiaries.length}개
               </p>
             </div>
@@ -210,7 +190,7 @@ export default function CalendarPage() {
             {avgScore && (
               <div className="card" style={{ padding: '12px 20px', flex: 1, minWidth: 100, textAlign: 'center' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>평균 감정</p>
-                <p style={{ fontSize: 20, fontWeight: 700, color: emotionColor(Math.round(avgScore)) || 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
+                <p style={{ fontSize: 20, fontWeight: 700, color: emotionColor(Math.round(avgScore)) || 'var(--primary)', }}>
                   {avgScore}점
                 </p>
               </div>
@@ -219,7 +199,7 @@ export default function CalendarPage() {
             {topTag && (
               <div className="card" style={{ padding: '12px 20px', flex: 1, minWidth: 100, textAlign: 'center' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>대표 감정</p>
-                <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary)', fontFamily: 'Nanum Myeongjo, serif' }}>
+                <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary)', }}>
                   {topTag}
                 </p>
               </div>
@@ -460,7 +440,7 @@ export default function CalendarPage() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, gap: 8 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, marginBottom: 4 }}>
+                <h3 style={{ fontSize: 18, marginBottom: 4 }}>
                   {selectedDiary.title}
                 </h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
@@ -516,7 +496,6 @@ export default function CalendarPage() {
         )}
 
       </div>
-      <BottomNav />
     </div>
   );
 }

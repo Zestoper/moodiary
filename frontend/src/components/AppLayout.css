@@ -1,0 +1,200 @@
+/* ── 공통 틀: 왼쪽 메뉴 + 본문 ── */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg);
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 232px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 28px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+}
+
+.side-logo {
+  align-self: flex-start;
+  background: none;
+  padding: 0 14px 22px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.side-logo:hover {
+  transform: none;
+}
+
+.side-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.side-item:hover {
+  background: var(--primary-light);
+  color: var(--text);
+}
+
+.side-item.active {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.side-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.side-credit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.side-credit b {
+  margin-left: auto;
+  color: var(--text);
+}
+
+.side-charge {
+  height: 40px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.side-theme {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.side-theme button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.side-theme button:hover {
+  transform: none;
+}
+
+.side-theme button.on {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.side-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ── 페이지 제목 줄 (PageHeader) ── */
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.page-head h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.page-head p {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.page-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 채팅 입력창은 화면 아래에 붙어 있게 (휴대폰에서는 아래 탭 위로) */
+.chat-input-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+/* 좁은 화면: 왼쪽 메뉴를 숨기고 아래 탭으로 (BottomNav) */
+@media (max-width: 900px) {
+  .side {
+    display: none;
+  }
+
+  .page-head h1 {
+    font-size: 22px;
+  }
+
+  .chat-input-bar {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}

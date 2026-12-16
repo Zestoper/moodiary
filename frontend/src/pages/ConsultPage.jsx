@@ -1,20 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createConsultation, getConsultations, deleteConsultation } from '../api/consult';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../context/ToastContext';
 import { PERSONA_CONFIRM } from '../constants/persona';
-import BottomNav from '../components/BottomNav';
-import { ArrowLeft, Mail, HeartHandshake, Moon, Sun, Target } from 'lucide-react';
+import { ArrowLeft, HeartHandshake, Mail, Target } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 
 export default function ConsultPage() {
   const navigate = useNavigate();
-  const { isDark, toggleTheme } = useTheme();
   const { addToast } = useToast();
-
-  const now = new Date();
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
 
   const [consultations, setConsultations] = useState([]);
   const [situation, setSituation] = useState('');
@@ -93,33 +87,9 @@ export default function ConsultPage() {
 
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
 
-      <nav className="nav-top">
 
-        <button
-          onClick={() => navigate('/diary')}
-          className="btn-ghost"
-        >
-         <ArrowLeft size="1em" /> 일기로
-        </button>
-        <div style={{ flex: 1 }}>
-
-          <h2 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, color: 'var(--primary)' }}>
-           <HeartHandshake size="1em" /> 연애 상담
-          </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{today}</p>
-
-        </div>
-
-        <button
-          onClick={toggleTheme}
-          className="btn-icon"
-          title={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-        >
-          {isDark ? <Sun size="1em" /> : <Moon size="1em" />}
-        </button>
-      </nav>
-
-      <div className="page-body mobile-pad" style={{ maxWidth: 680, margin: '0 auto', padding: '32px 24px' }}>
+      <div className="page-body mobile-pad" style={{ maxWidth: 880, margin: '0 auto', padding: '36px 32px' }}>
+        <PageHeader title="연애 상담" sub="상황을 적으면 AI가 잘잘못을 판정하고 화해 문자를 써 줘요" />
 
         {selected ? (
 
@@ -232,7 +202,7 @@ export default function ConsultPage() {
           <div>
 
             <form onSubmit={handleSubmit} className="card" style={{ marginBottom: 28 }}>
-              <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, marginBottom: 20, color: 'var(--text)' }}>
+              <h3 style={{ fontSize: 18, marginBottom: 20, color: 'var(--text)' }}>
                 상황을 알려주세요
               </h3>
 
@@ -288,7 +258,7 @@ export default function ConsultPage() {
               <div className="card" style={{ marginBottom: 28, border: '1.5px solid var(--primary-light)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
                   <span style={{ fontSize: 22 }}><Target size="1em" /></span>
-                  <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, color: 'var(--primary)' }}>AI 판정 결과</h3>
+                  <h3 style={{ fontSize: 18, color: 'var(--primary)' }}>AI 판정 결과</h3>
                 </div>
 
                 <div style={{
@@ -334,7 +304,7 @@ export default function ConsultPage() {
             )}
 
             <div>
-              <h3 style={{ fontFamily: 'Nanum Myeongjo, serif', fontSize: 18, marginBottom: 16, color: 'var(--text)' }}>
+              <h3 style={{ fontSize: 18, marginBottom: 16, color: 'var(--text)' }}>
                 이전 상담 기록
               </h3>
 
@@ -413,7 +383,6 @@ export default function ConsultPage() {
           </div>
         )}
       </div>
-      <BottomNav />
     </div>
   );
 }
