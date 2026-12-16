@@ -3,8 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { createConsultation, getConsultations, deleteConsultation } from '../api/consult';
 import { useToast } from '../context/ToastContext';
 import { PERSONA_CONFIRM } from '../constants/persona';
-import { ArrowLeft, HeartHandshake, Mail, Target } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
+import { getQuota } from '../api/payment';
+import { FREE_LIMITS } from '../constants/quota';
+import { Check, Copy, HeartHandshake, Plus, Target, Trash2 } from 'lucide-react';
+import './ConsultPage.css';
+
+// 백엔드가 판정을 이 넷 중 하나로 정한다 (services/groq.py)
+const VERDICTS = ['내 잘못', '상대방 잘못', '둘 다 잘못', '오해'];
+
+const fmtDate = (s, withYear) => new Date(s).toLocaleDateString('ko-KR', withYear
+  ? { year: 'numeric', month: 'long', day: 'numeric' }
+  : { month: 'long', day: 'numeric' });
 
 export default function ConsultPage() {
   const navigate = useNavigate();
@@ -19,12 +28,24 @@ export default function ConsultPage() {
   const [selected, setSelected] = useState(null);
   const [copied, setCopied] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [quota, setQuota] = useState(null);
   const persona = localStorage.getItem('ai_persona') || 'friend';
   const confirm = PERSONA_CONFIRM[persona] || PERSONA_CONFIRM.friend;
 
   useEffect(() => {
     fetchConsultations();
-  }, []);
+    fetchQuota();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 이번 달 연애 상담 무료 횟수 (실패하면 표시만 안 함)
+  const fetchQuota = async () => {
+    try {
+      const list = await getQuota();
+      setQuota(list.find((q) => q.feature === 'consult') || null);
+    } catch {
+      setQuota(null);
+    }
+  };
 
   const fetchConsultations = async () => {
     try {
@@ -52,6 +73,7 @@ export default function ConsultPage() {
       setSituation('');
       setMyAction('');
       setPartnerAction('');
+      fetchQuota();
     } catch (e) {
       if (e?.response?.status === 402) {
         addToast('이번 달 무료 횟수를 모두 사용했어요. 크레딧을 충전해주세요.', 'error');
@@ -83,305 +105,150 @@ export default function ConsultPage() {
 
   };
 
+  // 판정 4가지를 칩으로 보여주고 나온 판정만 진하게
+  const Verdict = ({ verdict }) => {
+    const hit = VERDICTS.find((v) => verdict === v) || VERDICTS.find((v) => verdict?.includes(v));
+    return (
+      <div className="cs-verdicts">
+        {hit
+          ? VERDICTS.map((v) => <span key={v} className={v === hit ? 'on' : ''}>{v}</span>)
+          : <span className="on">{verdict}</span>}
+      </div>
+    );
+  };
+
+  const Script = ({ text }) => (
+    <div className="cs-script">
+      <div className="cs-script-head">
+        <span>화해 문자 스크립트</span>
+        <button type="button" className="btn-soft" onClick={() => handleCopy(text)}>
+          {copied ? <><Check size={14} /> 복사됨</> : <><Copy size={14} /> 복사</>}
+        </button>
+      </div>
+      <p>{text}</p>
+    </div>
+  );
+
+  const limit = quota?.limit ?? FREE_LIMITS.consult;
+
   return (
+    <div className="page-body mobile-pad cs-page">
+      <header className="cs-head">
+        <h1>연애 상담</h1>
+        {quota && (
+          <span className={`cs-quota${quota.remaining_free === 0 ? ' out' : ''}`}>
+            {quota.remaining_free > 0
+              ? `이번 달 무료 ${quota.remaining_free} / ${limit}회 남음`
+              : '이번 달 무료 횟수를 다 썼어요 · 1회에 1크레딧'}
+          </span>
+        )}
+      </header>
+      <p className="cs-sub">상황을 적으면 AI가 잘잘못을 판정하고 화해 문자를 써 줘요</p>
 
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-
-
-      <div className="page-body mobile-pad" style={{ maxWidth: 880, margin: '0 auto', padding: '36px 32px' }}>
-        <PageHeader title="연애 상담" sub="상황을 적으면 AI가 잘잘못을 판정하고 화해 문자를 써 줘요" />
-
-        {selected ? (
-
-          <div>
-
-            <button
-              onClick={() => setSelected(null)}
-              style={{ background: 'transparent', color: 'var(--text-muted)', fontSize: 14, padding: '4px 0', marginBottom: 20 }}
-            >
-             <ArrowLeft size="1em" /> 목록으로
-            </button>
-
-            <div className="card" style={{ cursor: 'default' }}>
-
-              <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
-                {new Date(selected.created_at).toLocaleDateString('ko-KR', {
-                  year: 'numeric', month: 'long', day: 'numeric',
-                })}
-              </p>
-
-              <div style={{ marginBottom: 16 }}>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 500 }}>상황</p>
-                <p style={{ lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{selected.situation}</p>
-
+      <div className="cs-cols">
+        <section className="cs-main">
+          {selected ? (
+            <article className="panel cs-detail">
+              <div className="cs-detail-top">
+                <span>{fmtDate(selected.created_at, true)}</span>
+                <button className="btn-soft" onClick={() => { setSelected(null); setConfirmDeleteId(null); }}>
+                  <Plus size={15} /> 새 상담
+                </button>
               </div>
 
-              {selected.my_action && (
-                <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 500 }}>내 행동</p>
-                  <p style={{ lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{selected.my_action}</p>
-                </div>
-              )}
-
-              {selected.partner_action && (
-                <div style={{ marginBottom: 20 }}>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 500 }}>상대방 행동</p>
-                  <p style={{ lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{selected.partner_action}</p>
-                </div>
-              )}
-
-              <div className="divider" />
+              <dl className="cs-fields">
+                <dt>상황</dt>
+                <dd>{selected.situation}</dd>
+                {selected.my_action && (<><dt>내 행동</dt><dd>{selected.my_action}</dd></>)}
+                {selected.partner_action && (<><dt>상대방 행동</dt><dd>{selected.partner_action}</dd></>)}
+              </dl>
 
               {selected.verdict && (
-                <div style={{ marginBottom: 20 }}>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, fontWeight: 500 }}><Target size="1em" /> AI 판정</p>
-                  <span style={{
-                    display: 'inline-block',
-                    background: 'var(--primary-light)',
-                    color: 'var(--primary-dark)',
-                    padding: '8px 20px',
-                    borderRadius: 20,
-                    fontWeight: 700,
-                    fontSize: 16,
-                    maxWidth: '100%',
-                    wordBreak: 'keep-all',
-                  }}>
-                    {selected.verdict}
-                  </span>
-                </div>
+                <>
+                  <h2 className="cs-label"><Target size={16} /> AI 판정</h2>
+                  <Verdict verdict={selected.verdict} />
+                </>
               )}
+              {selected.message_script && <Script text={selected.message_script} />}
 
-              {selected.message_script && (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}><Mail size="1em" /> 화해 문자 스크립트</p>
-
-                    <button
-                      onClick={() => handleCopy(selected.message_script)}
-                      style={{
-                        padding: '4px 14px',
-                        background: copied ? '#82c9a0' : 'var(--primary-light)',
-
-                        color: copied ? 'white' : 'var(--primary-dark)',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        borderRadius: 10,
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      {copied ? '복사됨!' : '복사'}
-
-                    </button>
-                  </div>
-                  <div className="content-block">
-                    {selected.message_script}
-                  </div>
+              <div className="cs-delete">
+                {confirmDeleteId === selected.id ? (
+                  <>
+                    <span>{confirm.deleteMsg}</span>
+                    <button onClick={() => handleDelete(selected.id)} className="btn-danger">{confirm.confirmBtn}</button>
+                    <button onClick={() => setConfirmDeleteId(null)} className="btn-danger-soft">{confirm.cancelBtn}</button>
+                  </>
+                ) : (
+                  <button onClick={() => setConfirmDeleteId(selected.id)} className="btn-danger-soft">
+                    <Trash2 size={14} /> 이 상담 삭제
+                  </button>
+                )}
+              </div>
+            </article>
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="panel cs-form">
+                <label>
+                  <span>상황 <b>*</b></span>
+                  <textarea
+                    placeholder="어떤 일이 있었는지 자세히 적어 주세요"
+                    value={situation}
+                    onChange={(e) => setSituation(e.target.value)}
+                    rows={3}
+                  />
+                </label>
+                <div className="cs-two">
+                  <label>
+                    <span>내 행동 <small>(선택)</small></span>
+                    <textarea placeholder="나는 어떻게 했나요?" value={myAction} onChange={(e) => setMyAction(e.target.value)} rows={2} />
+                  </label>
+                  <label>
+                    <span>상대방 행동 <small>(선택)</small></span>
+                    <textarea placeholder="상대방은 어떻게 반응했나요?" value={partnerAction} onChange={(e) => setPartnerAction(e.target.value)} rows={2} />
+                  </label>
                 </div>
-              )}
-            </div>
+                <button type="submit" disabled={loading || !situation.trim()} className="btn-ink cs-submit">
+                  {loading ? 'AI가 판단 중...' : '판정받기'}
+                </button>
+              </form>
 
-            {confirmDeleteId === selected.id ? (
-              <div style={{ marginTop: 16, display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{confirm.deleteMsg}</span>
-                <button onClick={() => handleDelete(selected.id)} className="btn-danger">{confirm.confirmBtn}</button>
-                <button onClick={() => setConfirmDeleteId(null)} className="btn-danger-soft">{confirm.cancelBtn}</button>
+              {result && (
+                <article className="panel cs-result">
+                  <h2 className="cs-label"><Target size={16} /> AI 판정 결과</h2>
+                  <Verdict verdict={result.verdict} />
+                  {result.message_script && <Script text={result.message_script} />}
+                </article>
+              )}
+            </>
+          )}
+        </section>
+
+        <aside className="cs-side">
+          <section className="panel">
+            <h2 className="panel-title">지난 상담</h2>
+            {consultations.length === 0 ? (
+              <div className="cs-empty">
+                <HeartHandshake size={26} />
+                <p>아직 상담 기록이 없어요</p>
               </div>
             ) : (
-              <button
-                onClick={() => setConfirmDeleteId(selected.id)}
-                className="btn-danger-soft"
-                style={{ marginTop: 16 }}
-              >
-                이 상담 삭제
-              </button>
-            )}
-          </div>
-
-        ) : (
-
-          <div>
-
-            <form onSubmit={handleSubmit} className="card" style={{ marginBottom: 28 }}>
-              <h3 style={{ fontSize: 18, marginBottom: 20, color: 'var(--text)' }}>
-                상황을 알려주세요
-              </h3>
-
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: 13, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 500 }}>
-                  어떤 상황인가요? <span style={{ color: 'var(--primary)' }}>*</span>
-                </label>
-                <textarea
-                  placeholder="상황을 자세히 설명해주세요"
-                  value={situation}
-                  onChange={(e) => setSituation(e.target.value)}
-                  rows={3}
-                  style={{ marginBottom: 0 }}
-                />
-              </div>
-
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: 13, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 500 }}>
-                  내가 한 행동 <span style={{ fontWeight: 400 }}>(선택)</span>
-                </label>
-                <textarea
-                  placeholder="내가 어떻게 행동했나요?"
-                  value={myAction}
-                  onChange={(e) => setMyAction(e.target.value)}
-                  rows={2}
-                  style={{ marginBottom: 0 }}
-                />
-              </div>
-
-              <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: 13, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 500 }}>
-                  상대방이 한 행동 <span style={{ fontWeight: 400 }}>(선택)</span>
-                </label>
-                <textarea
-                  placeholder="상대방은 어떻게 반응했나요?"
-                  value={partnerAction}
-                  onChange={(e) => setPartnerAction(e.target.value)}
-                  rows={2}
-                  style={{ marginBottom: 0 }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-primary"
-              >
-                {loading ? 'AI가 판단 중...' : '판정받기'}
-              </button>
-            </form>
-
-            {result && (
-              <div className="card" style={{ marginBottom: 28, border: '1.5px solid var(--primary-light)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                  <span style={{ fontSize: 22 }}><Target size="1em" /></span>
-                  <h3 style={{ fontSize: 18, color: 'var(--primary)' }}>AI 판정 결과</h3>
-                </div>
-
-                <div style={{
-                  display: 'inline-block',
-                  background: 'var(--primary-light)',
-                  color: 'var(--primary-dark)',
-                  padding: '8px 20px',
-                  borderRadius: 20,
-                  fontWeight: 700,
-                  fontSize: 16,
-                  marginBottom: 20,
-                  maxWidth: '100%',
-                  wordBreak: 'keep-all',
-                }}>
-                  {result.verdict}
-                </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                    <p style={{ fontSize: 13, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                     <Mail size="1em" /> 화해 문자 스크립트
-                    </p>
+              <ul className="cs-list">
+                {consultations.map((c) => (
+                  <li key={c.id}>
                     <button
-                      onClick={() => handleCopy(result.message_script)}
-                      style={{
-                        padding: '4px 14px',
-                        background: copied ? '#82c9a0' : 'var(--primary-light)',
-                        color: copied ? 'white' : 'var(--primary-dark)',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        borderRadius: 10,
-                        transition: 'all 0.2s ease',
-                      }}
+                      className={`cs-item${selected?.id === c.id ? ' active' : ''}`}
+                      onClick={() => { setSelected(c); setConfirmDeleteId(null); }}
                     >
-                      {copied ? '복사됨!' : '복사'}
+                      <span className="cs-item-date">{fmtDate(c.created_at)}</span>
+                      <span className="cs-item-text">{c.situation}</span>
+                      {c.verdict && <span className="cs-item-verdict">{c.verdict}</span>}
                     </button>
-                  </div>
-                  <div className="content-block">
-                    {result.message_script}
-                  </div>
-                </div>
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
-
-            <div>
-              <h3 style={{ fontSize: 18, marginBottom: 16, color: 'var(--text)' }}>
-                이전 상담 기록
-              </h3>
-
-              {consultations.length === 0 ? (
-
-                <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
-                  <div style={{ fontSize: 40, marginBottom: 12 }}><HeartHandshake size="1em" /></div>
-                  <p>아직 상담 기록이 없어요</p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {consultations.map((c) => (
-                    <div
-                      key={c.id}
-                      className="card"
-                      style={{
-                        padding: '16px 20px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        gap: 12,
-                      }}
-                      onClick={() => setSelected(c)}
-
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-2px)';
-                        e.currentTarget.style.boxShadow = '0 6px 24px rgba(180,120,80,0.15)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'none';
-                        e.currentTarget.style.boxShadow = 'var(--shadow)';
-                      }}
-                    >
-
-                      <div style={{ flex: 1, minWidth: 0 }}>
-
-                        <p style={{ fontWeight: 600, marginBottom: 6, fontSize: 14, color: 'var(--text)' }}>
-                          {c.situation.length > 60 ? c.situation.slice(0, 60) + '...' : c.situation}
-
-                        </p>
-                        {c.verdict && (
-                          <span className="badge" style={{ marginBottom: 6 }}>
-                            {c.verdict}
-                          </span>
-                        )}
-                        <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>
-                          {new Date(c.created_at).toLocaleDateString('ko-KR', {
-                            year: 'numeric', month: 'long', day: 'numeric',
-                          })}
-                        </p>
-                      </div>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-
-                          handleDelete(c.id);
-                        }}
-                        style={{
-                          flexShrink: 0,
-                          padding: '6px 12px',
-                          background: '#fde8e8',
-                          color: '#e07070',
-                          fontSize: 12,
-                          borderRadius: 10,
-                        }}
-                      >
-                        삭제
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+          </section>
+        </aside>
       </div>
     </div>
   );

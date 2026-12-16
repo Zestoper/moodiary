@@ -1,14 +1,12 @@
 import { useState, useEffect, useContext } from 'react';
-import { getPackages, verifyPayment, getPaymentHistory } from '../api/payment';
+import { getPackages, verifyPayment, getPaymentHistory, getQuota } from '../api/payment';
+import { FREE_LIMITS, QUOTA_LABELS } from '../constants/quota';
+import { Sparkles } from 'lucide-react';
+import './PaymentPage.css';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 
-const FREE_QUOTA_INFO = [
-  { feature: '맞춤 솔루션', limit: '월 3회' },
-  { feature: '연애 상담',   limit: '월 5회' },
-  { feature: '월간 리포트', limit: '월 1회' },
-];
 
 export default function PaymentPage() {
   const { user, refreshUser } = useContext(AuthContext);
@@ -18,6 +16,7 @@ export default function PaymentPage() {
   const [history, setHistory] = useState([]);
   const [paying, setPaying] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [quota, setQuota] = useState(null);
 
   useEffect(() => {
 
@@ -34,7 +33,11 @@ export default function PaymentPage() {
       })
       .catch(() => addToast('데이터를 불러오지 못했어요', 'error'))
       .finally(() => setLoading(false));
-  }, []);
+    loadQuota();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 이번 달 무료 사용량 (실패하면 한도만 보여준다)
+  const loadQuota = () => getQuota().then(setQuota).catch(() => setQuota(null));
 
   const handlePurchase = async (pkg) => {
     setPaying(pkg.id);
@@ -103,106 +106,79 @@ export default function PaymentPage() {
     }
   };
 
+  const quotaRows = Object.keys(QUOTA_LABELS).map((f) => {
+    const q = quota?.find((x) => x.feature === f);
+    return { feature: f, label: QUOTA_LABELS[f], limit: q?.limit ?? FREE_LIMITS[f], used: q ? q.used : null };
+  });
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div className="page-body mobile-pad pay-page">
+      <h1 className="pay-title">크레딧</h1>
+      <p className="pay-sub">크레딧 1개로 AI 기능 1회를 더 쓸 수 있어요</p>
 
+      <div className="pay-top">
+        <section className="pay-balance">
+          <span><Sparkles size={16} /> 남은 크레딧</span>
+          <b>{user?.credits ?? 0}</b>
+          <p>무료 횟수를 다 쓰면 1회에 1크레딧씩 써요</p>
+        </section>
 
-      <div className="page-body mobile-pad" style={{ maxWidth: 880, margin: '0 auto', padding: '36px 32px' }}>
-        <h2 style={{ color: 'var(--primary)', marginBottom: 6 }}>
-          크레딧 충전
-        </h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 28 }}>
-          크레딧 1개로 AI 기능 1회를 추가로 이용할 수 있어요.
-        </p>
-
-        <div style={{
-          background: 'var(--surface)', borderRadius: 'var(--radius)',
-          border: '1px solid var(--border)', padding: '16px 20px', marginBottom: 28,
-        }}>
-          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 10 }}>
-            매달 무료로 제공되는 횟수
-          </p>
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-            {FREE_QUOTA_INFO.map(({ feature, limit }) => (
-              <div key={feature} style={{
-                background: 'var(--bg)', borderRadius: 8, padding: '8px 14px',
-                fontSize: 13, color: 'var(--text-muted)',
-              }}>
-                <span style={{ color: 'var(--text)', fontWeight: 500 }}>{feature}</span>
-                &nbsp;{limit} 무료
-              </div>
+        <section className="panel pay-quota">
+          <h2 className="panel-title">매달 무료 횟수</h2>
+          <ul>
+            {quotaRows.map(({ feature, label, limit, used }) => (
+              <li key={feature}>
+                <div className="pay-quota-row">
+                  <b>{label}</b>
+                  <span>무료 월 {limit}회</span>
+                  {used !== null && <em>이번 달 {used}회 사용</em>}
+                </div>
+                {used !== null && (
+                  <div className="pay-meter"><i style={{ width: `${Math.min(100, (used / Math.max(limit, 1)) * 100)}%` }} /></div>
+                )}
+              </li>
             ))}
-          </div>
-        </div>
-
-        {loading ? (
-          <p style={{ color: 'var(--text-muted)', textAlign: 'center' }}>불러오는 중...</p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 36 }}>
-            {packages.map((pkg) => (
-              <div key={pkg.id} style={{
-                background: 'var(--surface)', borderRadius: 'var(--radius)',
-                border: '1px solid var(--border)', padding: '24px 16px',
-                textAlign: 'center', boxShadow: 'var(--shadow)',
-              }}>
-                <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--primary)', marginBottom: 4 }}>
-                  {pkg.credits}
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>크레딧</div>
-                <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text)', marginBottom: 16 }}>
-                  {pkg.amount.toLocaleString()}원
-                </div>
-                <button
-                  onClick={() => handlePurchase(pkg)}
-                  disabled={paying === pkg.id}
-                  style={{
-                    width: '100%', padding: '10px 0',
-                    background: paying === pkg.id ? 'var(--border)' : 'var(--primary)',
-                    color: 'white', border: 'none', borderRadius: 8,
-                    fontSize: 14, fontWeight: 600, cursor: paying === pkg.id ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {paying === pkg.id ? '처리 중...' : '충전하기'}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>결제 내역</h3>
-        {history.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>아직 결제 내역이 없어요.</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {history.map((p) => (
-              <div key={p.id} style={{
-                background: 'var(--surface)', borderRadius: 10,
-                border: '1px solid var(--border)', padding: '12px 16px',
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              }}>
-                <div>
-                  <span style={{ fontWeight: 500, color: 'var(--text)', fontSize: 14 }}>
-                    {p.credits}크레딧
-                  </span>
-                  <span style={{
-                    marginLeft: 8, fontSize: 11, padding: '2px 8px', borderRadius: 10,
-                    background: p.status === 'paid' ? '#e8f5e9' : '#fff3e0',
-                    color: p.status === 'paid' ? '#2e7d32' : '#e65100',
-                  }}>
-                    {p.status === 'paid' ? '결제완료' : '테스트'}
-                  </span>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 14, color: 'var(--text)' }}>{p.amount.toLocaleString()}원</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    {p.created_at ? new Date(p.created_at).toLocaleDateString('ko-KR') : ''}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+          </ul>
+        </section>
       </div>
+
+      <h2 className="pay-h2">충전하기</h2>
+      {loading ? (
+        <p className="pay-muted">불러오는 중...</p>
+      ) : (
+        <div className="pay-packages">
+          {packages.map((pkg) => (
+            <section key={pkg.id} className="panel pay-pkg">
+              <b>{pkg.credits}<small> 크레딧</small></b>
+              <span>{pkg.amount.toLocaleString()}원</span>
+              <button className="btn-ink" onClick={() => handlePurchase(pkg)} disabled={paying !== null}>
+                {paying === pkg.id ? '처리 중...' : '충전하기'}
+              </button>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <h2 className="pay-h2">결제 내역</h2>
+      {history.length === 0 ? (
+        <p className="pay-muted">아직 결제 내역이 없어요</p>
+      ) : (
+        <ul className="panel pay-history">
+          {history.map((p) => (
+            <li key={p.id}>
+              <div>
+                <b>{p.credits} 크레딧</b>
+                <span>{p.created_at ? new Date(p.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : ''}</span>
+              </div>
+              <div className="pay-history-right">
+                <b>{p.amount.toLocaleString()}원</b>
+                <em className={p.status === 'paid' ? 'paid' : 'test'}>{p.status === 'paid' ? '결제완료' : '테스트'}</em>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="pay-note">결제는 PortOne으로 처리해요</p>
     </div>
   );
 }

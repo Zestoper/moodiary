@@ -355,3 +355,35 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 관심사 · 장르 고르는 칩 (프로필 · 온보딩) */
+.pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pick-chip.like.sel {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.pick-chip.dislike.sel {
+  background: transparent;
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.pick-chip.genre.sel {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+

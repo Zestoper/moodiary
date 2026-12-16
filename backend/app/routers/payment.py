@@ -12,6 +12,7 @@ from ..core.database import get_db
 from ..models.payment import Payment
 from ..models.user import User
 from ..routers.auth import get_current_user
+from ..services.quota import FREE_LIMITS, get_quota_status
 
 router = APIRouter()
 
@@ -68,6 +69,14 @@ def _verify_imp_uid(imp_uid: str, expected_amount: int) -> bool:
 def get_packages():
     """크레딧 패키지 목록 반환. 로그인 불필요"""
     return {"packages": PACKAGES}
+
+@router.get("/quota")
+def get_my_quota(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """이번 달 기능별 무료 사용량 (소비하지 않음). 상담 · 크레딧 화면에서 남은 횟수 표시용"""
+    return {"quota": [get_quota_status(db, current_user.id, f) for f in FREE_LIMITS]}
 
 @router.post("/verify")
 def verify_payment(
