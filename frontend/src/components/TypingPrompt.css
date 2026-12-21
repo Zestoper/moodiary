@@ -1,0 +1,136 @@
+/* 한 줄 일기 입력 (TypingPrompt) */
+.tp {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.tp-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #c3bce0;
+}
+
+.tp-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 8px 0 18px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.tp-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: #1b1838;
+  outline: none;
+}
+
+.tp-box input::placeholder {
+  color: #8f88ae;
+}
+
+.tp-box:focus-within {
+  box-shadow: 0 0 0 3px rgba(124, 107, 234, 0.55);
+}
+
+.tp-caret {
+  width: 2px;
+  height: 22px;
+  background: #6d5bd0;
+  animation: tp-blink 1s step-end infinite;
+}
+
+.tp-box button {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #6d5bd0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.tp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tp-steps span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9bfff;
+  animation: tp-pop 6s ease infinite;
+}
+
+.tp-steps b {
+  font-size: 13px;
+  color: #fff;
+}
+
+.tp-steps small {
+  font-size: 11px;
+  color: #c3bce0;
+  word-break: keep-all;
+}
+
+.tp-note {
+  font-size: 12px;
+  color: #a9a2c8;
+}
+
+.tp-note.on {
+  color: #b8e35a;
+  font-weight: 700;
+}
+
+@keyframes tp-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes tp-pop {
+  0%,
+  55% {
+    opacity: 0.7;
+    transform: translateY(3px);
+  }
+
+  65%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-caret,
+  .tp-steps span {
+    animation: none;
+  }
+}

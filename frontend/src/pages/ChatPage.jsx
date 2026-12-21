@@ -59,7 +59,7 @@ export default function ChatPage() {
     try {
       const data = await getChatHistory(diaryId);
       setMessages(data);
-    } catch { navigate('/login'); }
+    } catch { if (!localStorage.getItem('token')) navigate('/login'); }
   };
 
   const handleClear = async () => {

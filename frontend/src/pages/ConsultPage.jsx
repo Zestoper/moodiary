@@ -52,7 +52,8 @@ export default function ConsultPage() {
       const data = await getConsultations();
       setConsultations(data);
     } catch {
-      navigate('/login');
+      // 401은 axios가 토큰을 지우고 보낸다 · 서버가 잠깐 안 될 때는 머문다 (메인 ↔ 일기 무한 이동 방지)
+      if (!localStorage.getItem('token')) navigate('/login');
     }
   };
 

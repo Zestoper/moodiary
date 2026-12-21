@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getDiaries, createDiary, updateDiary, deleteDiary, getSolution } from '../api/diary';
-import { PERSONA_CONFIRM } from '../constants/persona';
+import { AI_PERSONAS, PERSONA_CONFIRM } from '../constants/persona';
 import { getMe } from '../api/auth';
 import { getMusicRecommendation } from '../api/music';
 import { useToast } from '../context/ToastContext';
@@ -12,6 +12,7 @@ import { EMOTION_COLORS } from '../constants/emotions';
 import './DiaryPage.css';
 import PageHeader from '../components/PageHeader';
 import { PERSONA_ICONS, weatherIcon } from '../icons';
+import { takePendingDiary } from '../constants/pendingDiary';
 
 const WMO = {
   0: { text: '맑음' }, 1: { text: '대체로 맑음' },
@@ -25,14 +26,6 @@ const WMO = {
   95: { text: '뇌우' }, 96: { text: '뇌우' }, 99: { text: '뇌우' },
 };
 
-const AI_PERSONAS = [
-  { key: 'friend',      name: '친구',   desc: '공감하며 반말로' },
-  { key: 'mentor',      name: '선배',   desc: '따뜻한 조언' },
-  { key: 'counselor',   name: '상담사', desc: '전문적·존댓말' },
-  { key: 'cheerleader', name: '응원단', desc: '무조건 긍정!' },
-  { key: 'simsimi',     name: '심심이', desc: '엉뚱하고 위트 있게' },
-  { key: 'realist',    name: '현실러', desc: '팩트로 직격' },
-];
 
 
 export default function DiaryPage() {
@@ -47,6 +40,7 @@ export default function DiaryPage() {
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const fromPendingRef = useRef(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [username, setUsername] = useState('');
   const [search, setSearch] = useState('');
@@ -72,6 +66,11 @@ export default function DiaryPage() {
 
   useEffect(() => {
     if (!showForm) return;
+    // 로그인 전에 적은 한 줄로 열었으면 임시 저장본으로 덮지 않는다
+    if (fromPendingRef.current) {
+      fromPendingRef.current = false;
+      return;
+    }
     const saved = localStorage.getItem('diary_draft');
     if (!saved) return;
     try {
@@ -151,7 +150,7 @@ export default function DiaryPage() {
     try {
       const data = await getDiaries();
       setDiaries(data);
-    } catch { navigate('/login'); }
+    } catch { if (!localStorage.getItem('token')) navigate('/login'); }
   };
 
   const fetchWeather = () => {
@@ -356,6 +355,17 @@ export default function DiaryPage() {
     fetchWeather();
     setShowForm(true);
   };
+
+  // 로그인 화면에서 적은 한 줄이 있으면 쓰기 칸을 그 문장으로 연다
+  useEffect(() => {
+    const pending = takePendingDiary();
+    if (!pending) return;
+    fromPendingRef.current = true;
+    setTitle('');
+    setContent(pending);
+    openForm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 다른 화면의 "오늘 일기 쓰기" 버튼으로 들어오면 쓰기 칸을 바로 연다
   useEffect(() => {

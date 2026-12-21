@@ -1,3 +1,13 @@
+// AI 친구 6명 (백엔드 페르소나 키와 같음)
+export const AI_PERSONAS = [
+  { key: 'friend',      name: '친구',   desc: '공감하며 반말로' },
+  { key: 'mentor',      name: '선배',   desc: '따뜻한 조언' },
+  { key: 'counselor',   name: '상담사', desc: '전문적·존댓말' },
+  { key: 'cheerleader', name: '응원단', desc: '무조건 긍정!' },
+  { key: 'simsimi',     name: '심심이', desc: '엉뚱하고 위트 있게' },
+  { key: 'realist',     name: '현실러', desc: '팩트로 직격' },
+];
+
 export const PERSONA_CONFIRM = {
   friend: {
     deleteMsg:  '진짜 지울 거야?',
