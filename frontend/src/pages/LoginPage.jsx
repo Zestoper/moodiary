@@ -1,26 +1,21 @@
-import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { login, register } from '../api/auth';
-import { BookHeart, CalendarDays, ChartLine, Sparkles } from 'lucide-react';
+import TypingPrompt from '../components/TypingPrompt';
 import { EMOTIONS, EMOTION_COLORS, ON_EMOTION } from '../constants/emotions';
 import './LoginPage.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
-// 왼쪽 소개 패널: 실제 기능만 적는다
-const FEATURES = [
-  { icon: Sparkles, title: '감정 분석', desc: '일기를 쓰면 AI가 감정 10가지 중 최대 3개와 점수를 붙여요' },
-  { icon: CalendarDays, title: '감정 캘린더', desc: '날마다 느낀 감정이 색으로 쌓여요' },
-  { icon: BookHeart, title: '기억하는 AI 친구', desc: '예전 일기를 떠올려서 먼저 안부를 물어요' },
-  { icon: ChartLine, title: '감정 결산', desc: '한 달 · 한 해의 감정을 카드로 넘겨 봐요' },
-];
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login: authLogin } = useAuth();
-  const [isRegister, setIsRegister] = useState(false);
+  const { login: authLogin, token } = useAuth();
+  // 메인 페이지의 "무료로 시작하기"로 오면 회원가입 탭부터
+  const [isRegister, setIsRegister] = useState(!!location.state?.register);
+  const emailRef = useRef(null);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -42,6 +37,9 @@ export default function LoginPage() {
     };
     check();
   }, []);
+
+  // 이미 로그인한 사람은 바로 일기로
+  if (token) return <Navigate to="/diary" replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,17 +76,12 @@ export default function LoginPage() {
   return (
     <div className="login-page">
       <aside className="login-intro">
-        <b className="login-intro-logo">Moodiary</b>
+        <i className="login-glow a" aria-hidden="true" />
+        <i className="login-glow b" aria-hidden="true" />
+        <Link to="/" className="login-intro-logo">Moodiary</Link>
         <div className="login-intro-body">
           <h2>일기를 쓸수록<br />나를 더 잘 아는 AI 친구</h2>
-          <ul className="login-features">
-            {FEATURES.map(({ icon: Icon, title, desc }) => (
-              <li key={title}>
-                <span className="login-feature-icon"><Icon size={18} strokeWidth={1.8} /></span>
-                <span><b>{title}</b>{desc}</span>
-              </li>
-            ))}
-          </ul>
+          <TypingPrompt onSaved={() => emailRef.current?.focus()} />
           <div className="login-emotions" aria-label="Moodiary가 기록하는 감정 10가지">
             {EMOTIONS.map((e) => (
               <span key={e} style={{ background: EMOTION_COLORS[e], color: ON_EMOTION }}>{e}</span>
@@ -130,7 +123,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="login-form">
             <label>
               이메일
-              <input type="email" placeholder="name@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input ref={emailRef} type="email" placeholder="name@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             {isRegister && (
               <label>

@@ -8,6 +8,8 @@
 }
 
 .login-intro {
+  position: relative;
+  overflow: hidden;
   flex: 1 1 520px;
   box-sizing: border-box;
   min-height: 100vh;
@@ -18,7 +20,15 @@
   color: #fff;
 }
 
+.login-intro-logo,
+.login-intro-body {
+  position: relative;
+}
+
 .login-intro-logo {
+  align-self: flex-start;
+  color: #fff;
+  text-decoration: none;
   font-size: 20px;
   font-weight: 800;
 }
@@ -28,8 +38,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 32px;
-  max-width: 480px;
+  gap: 26px;
+  max-width: 540px;
 }
 
 .login-intro-body h2 {
@@ -39,38 +49,27 @@
   letter-spacing: -0.5px;
 }
 
-.login-features {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+/* 배경 빛 번짐 */
+.login-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
-.login-features li {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #c3bce0;
-  word-break: keep-all;
+.login-glow.a {
+  width: 520px;
+  height: 520px;
+  right: -180px;
+  top: -160px;
+  background: radial-gradient(circle, rgba(124, 107, 234, 0.45), transparent 65%);
 }
 
-.login-features b {
-  display: block;
-  font-size: 15px;
-  color: #fff;
-}
-
-.login-feature-icon {
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.login-glow.b {
+  width: 420px;
+  height: 420px;
+  left: -140px;
+  bottom: -160px;
+  background: radial-gradient(circle, rgba(255, 141, 180, 0.22), transparent 65%);
 }
 
 .login-emotions {
@@ -286,7 +285,7 @@
     font-size: 24px;
   }
 
-  .login-features {
+  .tp-steps {
     display: none;
   }
 
