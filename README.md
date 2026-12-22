@@ -1,10 +1,7 @@
 # Moodiary — 감정 기반 AI 다이어리 플랫폼
 감정 일기를 쓰면 AI가 공감해 주고 감정 변화를 시각화해 주는 감정 기반 AI 다이어리 플랫폼입니다.
 
-## 시연 영상
-https://github.com/user-attachments/assets/3e44ed73-e043-4034-978c-3daf407cd771
-
-### 화면 미리보기
+## 화면 미리보기
 ![Moodiary 화면 미리보기](docs/demo.gif)
 
 > 랜딩(감정 색 · 기능 · 이용 방법 · 요금) → 로그인 화면 · 배포된 실제 사이트에서 녹화
