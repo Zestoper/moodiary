@@ -4,6 +4,11 @@
 ## 시연 영상
 https://github.com/user-attachments/assets/3e44ed73-e043-4034-978c-3daf407cd771
 
+### 화면 미리보기
+![Moodiary 화면 미리보기](docs/demo.gif)
+
+> 랜딩(감정 색 · 기능 · 이용 방법 · 요금) → 로그인 화면 · 배포된 실제 사이트에서 녹화
+
 **서비스**: https://moodiary.junyoungp.dev
 > 백엔드는 Render 무료 플랜이라 처음 접속 시 서버가 깨어나는 데 최대 1분 정도 걸립니다.
 
